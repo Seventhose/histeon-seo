@@ -98,3 +98,130 @@ test('se la pausa non si può scrivere il lavoro continua',async () => {
   assert.equal(service.archive.history(sample).length,2);
   service.close();
 });
+
+test('un arresto del processo lascia un punto valido. Al riavvio nessun sito riparte da solo',async t => {
+  const {execFile} = await import('node:child_process');
+  const {promisify} = await import('node:util');
+  const file = join(await mkdtemp(join(tmpdir(),'hseo-coda-')),'prova.sqlite');
+  const script = [
+    "import {Archive} from './motore/archivio.mjs';",
+    "import {Service} from './app/servizio.mjs';",
+    "const service = new Service(new Archive(process.argv[1]),(type,data)=>{",
+    "  if (type==='progress' && data.recovery?.done>0) process.exit(0);",
+    "  if (type==='finished') process.exit(2);",
+    "});",
+    "const {sample} = await service.initial();",
+    "service.start({sites:[sample],limit:50,useModel:false});"
+  ].join('\n');
+  await promisify(execFile)(process.execPath,['--input-type=module','-e',script,file],{timeout:10000});
+  const restart = open(file);
+  t.after(() => restart.service.close());
+  const info = await restart.service.initial();
+  assert.ok(info.paused.recovery);
+  assert.ok(info.paused.done >= 1 && info.paused.done < info.paused.found);
+  assert.equal(info.latest.length,1);
+  assert.equal(restart.service.current,null);
+  assert.ok(!JSON.stringify(info.paused).includes('Officina della carta'));
+  const finished = once(restart.events,'finished');
+  restart.service.resume();
+  const [end] = await finished;
+  assert.equal(end.completed,1);
+  assert.equal(restart.service.archive.paused(),null);
+  const resumed = restart.service.view(info.sample);
+  assert.equal(resumed.history.length,2);
+  assert.equal(resumed.report.resumed,info.paused.done);
+  assert.deepEqual(resumed.report.pages,restart.service.archive.read(info.latest[0].id).pages);
+});
+
+test('salvataggio periodico senza duplicati, con ritentativo dopo errore e precedenza alla pausa esplicita',async t => {
+  const {service,events} = open();
+  t.after(() => service.close());
+  const {sample} = await service.initial();
+  let attempts = 0;
+  const save = service.archive.savePause.bind(service.archive);
+  service.archive.savePause = (summary,details) => {
+    attempts++;
+    if (attempts === 1) throw Error('spazio esaurito');
+    save(summary,details);
+  };
+  let warning;
+  events.on('progress',data => {
+    if (data.recoveryFailed) warning = data;
+  });
+  const done = once(events,'finished');
+  service.start({sites:[sample],limit:50});
+  assert.equal((await done)[0].completed,1);
+  assert.ok(warning && !warning.recovery);
+  assert.equal(attempts,1);
+  assert.equal(service.archive.paused(),null);
+
+  const steps = [];
+  events.on('progress',data => {
+    if (data.phase !== 'pages') return;
+    if (!data.done) {
+      // La prima richiesta precede qualsiasi risposta della pagina iniziale.
+      steps.push(['inizio',attempts,service.archive.paused()]);
+      return;
+    }
+    const saved = service.archive.paused();
+    steps.push(['prima pagina',attempts,saved?.recovery,saved?.done,data.done]);
+    service.saveProgress({...data,elapsed:data.elapsed+119999});
+    steps.push(['in attesa',attempts]);
+    service.saveProgress({...data,elapsed:data.elapsed+120000,done:data.done+1});
+    steps.push(['due minuti',attempts]);
+    service.saveProgress({...data,elapsed:data.elapsed+120001,done:data.done+500});
+    steps.push(['499 URL',attempts]);
+    service.saveProgress({...data,elapsed:data.elapsed+120002,done:data.done+501});
+    steps.push(['500 URL',attempts]);
+    const original = service.pause();
+    steps.push(['pausa',attempts,original?.recovery]);
+  });
+  const stop = once(events,'finished');
+  service.start({sites:[sample],limit:50});
+  assert.ok((await stop)[0].paused);
+  assert.deepEqual(steps,[
+    ['inizio',1,null],['prima pagina',2,true,1,1],['in attesa',2],['due minuti',3],
+    ['499 URL',3],['500 URL',4],['pausa',5,false]
+  ]);
+  assert.ok(!service.archive.paused().recovery);
+  service.stop();
+  assert.equal(service.archive.paused(),null);
+});
+
+test('interrompere una lettura elimina la copia automatica e conserva il rapporto precedente',async t => {
+  const {service,events} = open();
+  t.after(() => service.close());
+  const {sample} = await service.initial();
+  let saved = false;
+  events.on('progress',data => {
+    if (data.recovery?.done && !saved) {
+      saved = Boolean(service.archive.paused()?.recovery);
+      service.stop();
+    }
+  });
+  const done = once(events,'finished');
+  service.start({sites:[sample],limit:50});
+  assert.equal((await done)[0].canceled,true);
+  assert.ok(saved);
+  assert.equal(service.archive.paused(),null);
+  assert.equal(service.archive.history(sample).length,1);
+});
+
+test('il mancato salvataggio del rapporto mantiene il recupero utilizzabile',async t => {
+  const {service,events} = open();
+  t.after(() => service.close());
+  const {sample} = await service.initial();
+  const store = service.archive.save.bind(service.archive);
+  service.archive.save = () => { throw Error('prova spazio'); };
+  const failed = once(events,'finished');
+  service.start({sites:[sample],limit:50});
+  const [end] = await failed;
+  assert.equal(end.completed,0);
+  assert.equal(end.failures.length,1);
+  assert.ok(end.paused?.recovery);
+  service.archive.save = store;
+  const done = once(events,'finished');
+  service.resume();
+  assert.equal((await done)[0].completed,1);
+  assert.equal(service.archive.paused(),null);
+});

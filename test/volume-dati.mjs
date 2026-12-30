@@ -24,3 +24,23 @@ export function sample(previous = false) {
     duration:9000000,limit:count,totals,pages,issues,outside:0,filtered:0,partial:false,pending:0,
     notices:[],robots:[],maps:[],advice:{status:'off'}};
 }
+
+// Prima di un cambio del modello di pagina, tutti gli indirizzi avevano
+// descrizione, lingua, H1, immagini descritte e titoli in sequenza.
+export function beforeTemplateChange() {
+  const report = sample(true);
+  for (const page of report.pages) {
+    page.description = 'Dalla nostra redazione, notizie, appuntamenti, incontri e informazioni della settimana. Edizione aggiornata a marzo. '+page.title;
+    page.descriptionCount = 1;
+    page.h1 = page.title;
+    page.h1Count = 1;
+    page.lang = 'it';
+    page.headingGap = '';
+    page.missingAlt = 0;
+    page.missing = [];
+  }
+  report.issues = evaluate(report.pages,site,false);
+  report.totals.issues = report.issues.length;
+  report.totals.affected = 0;
+  return report;
+}

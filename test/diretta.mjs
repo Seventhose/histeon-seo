@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { Archive } from '../motore/archivio.mjs';
 import { strict as assert } from 'node:assert';
 import { access, mkdtemp, mkdir, readFile } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
@@ -119,6 +120,14 @@ try {
   await find('#rapporto').waitFor();
   await click('#segui');
   await find('#diretta').waitFor();
+  await expectText('#dati-diretta','Salvati');
+  const file = join(share,'histeon-seo','scansioni.sqlite');
+  const monitor = new Archive(file);
+  const automatic = monitor.paused(true);
+  monitor.close();
+  assert.ok(automatic.summary.recovery);
+  assert.equal(automatic.summary.done,1);
+  assert.ok(!JSON.stringify(automatic.summary).includes('Rivista di prova'));
   await screenshot('avanzamento');
   await app.close();
   const prior=visits;
@@ -163,6 +172,25 @@ try {
   await click('#ferma');
   await find('#analizza:enabled').waitFor();
   assert.equal(await text('#n-scansioni'),'1');
+  await app.close();
+  const copy = new Archive(file);
+  assert.equal(copy.paused(),null);
+  copy.savePause(automatic.summary,automatic.details);
+  copy.close();
+  const priorRestart = visits;
+  await launch();
+  await find('#riprendi:visible').waitFor();
+  await expectText('#fase','Scansione recuperata');
+  assert.equal(await find('#progresso').evaluate(p=>p.value),automatic.summary.done);
+  assert.equal(visits,priorRestart);
+  await size(390,805);
+  await screenshot('recupero-stretto');
+  await accessibility('Recupero al riavvio');
+  assert.deepEqual(violations,[]);
+  page.once('dialog',d=>d.accept());
+  await click('#ferma');
+  await find('#analizza:enabled').waitFor();
+  assert.equal(visits,priorRestart);
   assert.deepEqual(errors,[]);
   console.log('Annullamento esplicito della pausa, con richiesta di conferma e conservazione dello storico verificati.');
 } finally { if (page && !page.isClosed()) await app.close(); server.close(); }

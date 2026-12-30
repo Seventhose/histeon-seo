@@ -176,7 +176,7 @@ kbd { border-radius: 4px; background: var(--xb-surface-2); font: var(--xb-text-l
 .viste__voce:hover { color: var(--xb-heading); }
 .viste__voce[aria-current="page"] { color: var(--xb-ink); font-weight: 600; }
 .viste__voce[aria-current="page"]::after { content: ""; height: 3px; border-radius: 3px 3px 0 0; background: var(--xb-filo); position: absolute; inset: auto 0 -1px; }
-.viste__numero,.filtri__totale { display: inline-grid; place-items: center; min-width: 21px; padding: 1px 5px; background: var(--xb-line); border-radius: 14px; color: var(--xb-ink); font: 600 var(--xb-text-label)/1.6 var(--xb-font); font-variant-numeric: tabular-nums; }
+.viste__numero,.filtri__totale,.distanze__totale { display: inline-grid; place-items: center; min-width: 21px; padding: 1px 5px; background: var(--xb-line); border-radius: 14px; color: var(--xb-ink); font: 600 var(--xb-text-label)/1.6 var(--xb-font); font-variant-numeric: tabular-nums; }
 .viste__voce[aria-current="page"] .viste__numero { color: var(--xb-panel); background: var(--xb-ink); }
 .prospetto { display: grid; grid-template-columns: minmax(0,1fr) clamp(17.5rem,22vw,21rem); gap: var(--xb-space-l); margin-top: var(--xb-space-l); align-items: start; }
 .prospetto__elenco { min-width: 0; }
@@ -271,6 +271,25 @@ kbd { border-radius: 4px; background: var(--xb-surface-2); font: var(--xb-text-l
 .verifiche__altre { margin: 0 1.15rem 1rem; }
 .verifiche__nota { padding: 0 1.15rem .9rem; color: var(--xb-text-muted); font-size: var(--xb-text-xs); }
 .pagine,.storico,.vuoto { margin-top: 1.5rem; }
+.distanze { margin-block: .4rem 1rem; }
+.distanze__filtri { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .55rem; }
+.distanze__nome { color: var(--xb-text-muted); margin-right: .25rem; font-size: var(--xb-text-s); }
+.distanze__filtro { display: inline-flex; gap: .5rem; align-items: center; min-height: 2.15rem; padding: .3rem .6rem; font-weight: 580; font-size: var(--xb-text-s); border: 1px solid var(--xb-border); border-radius: var(--xb-radius-s); background: var(--xb-surface); }
+.distanze__filtro:enabled:hover { border-color: var(--xb-filo-scuro); }
+.distanze__filtro[aria-pressed="true"] { border-color: var(--xb-link); background: var(--xb-filo-tinta); color: var(--xb-link); }
+.distanze__filtro[aria-pressed="true"] .distanze__totale { color: var(--xb-panel); background: var(--xb-ink); }
+.percorso { overflow-wrap: anywhere; min-width: 0; }
+.percorso__tappe { display: grid; gap: .25rem; padding: 0; margin-top: .55rem; list-style: none; }
+.percorso__passo { display: flex; align-items: baseline; flex-wrap: wrap; gap: .15rem 1rem; border-inline-start: .16rem solid var(--xb-line); padding-inline-start: .8rem; }
+.percorso__passo:last-child { border-color: var(--xb-filo); }
+.percorso__tipo { color: var(--xb-text-muted); min-width: min(10rem,100%); }
+.percorso__attuale { font-weight: 640; }
+.percorso__azioni { display: flex; flex-wrap: wrap; gap: 1rem; }
+@media (max-width: 39rem) {
+  .distanze__nome { width: 100%; }
+  .percorso__tipo { width: 100%; }
+  .percorso__passo { padding-block: .12rem; }
+}
 .pagine__ritorno { margin-bottom: 1rem; }
 .pagine__filtri { margin-bottom: 1rem; display: flex; gap: .8rem; flex-wrap: wrap; }
 .pagine__filtri .campo { flex: 1 1 15rem; }
@@ -287,6 +306,30 @@ kbd { border-radius: 4px; background: var(--xb-surface-2); font: var(--xb-text-l
 .pagine__interventi { display: grid; justify-items: start; gap: .35rem; }
 .pagine__intervento { text-align: left; min-height: 1.65rem; }
 .pagine__pagina { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: center; padding: 1rem 0; }
+.riferimenti { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: .75rem 1rem; margin-bottom: var(--xb-space-m); }
+.riferimenti__campo { display: grid; min-width: 0; gap: .3rem; }
+.riferimenti__campo select { width: 100%; font-size: var(--xb-text-s); font-variant-numeric: tabular-nums; }
+.riferimenti[aria-busy="true"] { cursor: progress; }
+.variazioni { margin-block: 0 1.8rem; }
+.variazioni__testata { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.variazioni .pagine__filtri { margin: .85rem 0 0; }
+.variazioni .avviso { margin-top: .5rem; }
+.variazioni__pagina { padding: .8rem 1.25rem 1rem; overflow-wrap: anywhere; }
+.variazioni__intestazione { display: flex; flex-wrap: wrap; align-items: baseline; gap: .15rem 1rem; }
+.variazioni__titolo { font-weight: 620; font-size: var(--xb-text-s); }
+.variazioni__riga { padding-block: .85rem .3rem; display: grid; grid-template-columns: minmax(7rem,1fr) repeat(2,minmax(0,2fr)); gap: .8rem; font-size: var(--xb-text-s); }
+.variazioni__riga + .variazioni__riga { margin-top: .5rem; border-top: 1px solid var(--xb-border); }
+.variazioni__campo { font-weight: 650; }
+.variazioni__valore { display: flex; flex-direction: column; align-items: start; gap: .2rem; }
+.variazioni__valore:last-child { padding-left: 1rem; border-left: .18rem solid var(--xb-filo); }
+.variazioni__valore em { color: var(--xb-text-muted); }
+.variazioni__proponi { text-align: left; }
+@media (max-width: 54rem) {
+  .variazioni__pagina { padding: .85rem 1rem; }
+  .variazioni__riga { grid-template-columns: minmax(0,1fr); gap: .6rem; }
+  .variazioni__valore { padding-left: .8rem; border-left: .18rem solid var(--xb-line); }
+  .variazioni__valore:last-child { padding-left: .8rem; }
+}
 .storico__scelta { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: 1rem; text-align: left; }
 .storico__scelta:hover { color: var(--xb-link); text-decoration: underline; }
 .storico__scelta[aria-current="true"] { background: var(--xb-filo-tinta); border-radius: var(--xb-radius-s); }
@@ -300,6 +343,8 @@ kbd { border-radius: 4px; background: var(--xb-surface-2); font: var(--xb-text-l
 .storico__altre { margin-top: .9rem; }
 .storico__statistiche { color: var(--xb-text-muted); font-size: var(--xb-text-s); }
 .storico__titolo { margin-block: 1.6rem 1rem; }
+.storico__esempio { display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; margin-bottom: var(--xb-space-m); }
+.storico__esempio .testo { flex: 1 1 25rem; margin: 0; }
 .storico__gruppo { border-top: 1px solid var(--xb-border); padding: .85rem 0; }
 .storico__gruppo summary { display: flex; align-items: center; gap: .6rem; font-weight: 650; }
 .storico__gruppo[open] summary svg { transform: rotate(180deg); }

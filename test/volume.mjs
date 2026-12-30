@@ -4,7 +4,7 @@ import { homedir,tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Archive } from '../motore/archivio.mjs';
-import { sample,path } from './volume-dati.mjs';
+import { sample,path,beforeTemplateChange } from './volume-dati.mjs';
 
 const modules = fileURLToPath(new URL('../node_modules',import.meta.url));
 const { _electron } = await import(pathToFileURL(join(modules,'playwright/index.mjs')));
@@ -12,7 +12,8 @@ const root = await mkdtemp(join(tmpdir(),'hseo-volume-'));
 console.log('Cartella di prova',root);
 const share = join(root,'locale');
 const db = new Archive(join(share,'histeon-seo','scansioni.sqlite'));
-db.save(sample(true));
+const original = sample(true);
+db.save(original);
 db.save(sample());
 db.close();
 const env = {HOME:homedir(), PATH:process.env.PATH, LANG:'it_IT.UTF-8', DISPLAY:process.env.DISPLAY, XAUTHORITY:process.env.XAUTHORITY,
@@ -60,6 +61,18 @@ try {
     }
     console.log(JSON.stringify({avvio:first,riaperture:samples,mediana:[...samples].sort((a,b)=>a-b)[2]}));
   }
+  // Comprende la prima riapertura e il ritorno dal rapporto precedente.
+  const reuse = await page.evaluate(async () => {
+    const {report,history} = state.data;
+    const index = state.pageByUrl;
+    await choose(report.site);
+    const same = state.data.report === report && state.pageByUrl === index;
+    await choose(report.site,history[1].id);
+    const different = state.data.report.id === history[1].id;
+    await choose(report.site);
+    return {same,different,back:state.data.report === report};
+  });
+  assert.deepEqual(reuse,{same:true,different:true,back:true});
   await page.evaluate(await readFile(join(modules,'axe-core/axe.min.js'),'utf8'));
   await group.locator('summary').click();
   await input.waitFor();
@@ -103,6 +116,41 @@ try {
   await input.fill('Tipografia');
   await checkSize();
   await snapshot('ricerca-stretto');
+
+  // Riapertura dello stesso rapporto dopo la modifica del riferimento
+  // da una seconda connessione. Cambiano tutte le pagine insieme.
+  const writer = new Archive(join(share,'histeon-seo','scansioni.sqlite'));
+  writer.save({...beforeTemplateChange(),id:original.id});
+  writer.close();
+  await page.evaluate(() => choose(state.site,undefined,'history'));
+  assert.deepEqual(await page.evaluate(() => {
+    const {delta,report} = state.data;
+    const groups = delta.addedGroups;
+    return [
+      groups.reduce((count,group) => count + group.items.length,0),
+      groups.every((group,i) => group === report.issues[i]),
+      delta.variations.length
+    ];
+  }),[99999,true,20000]);
+  const search = target('#cerca-variazioni');
+  const field = target('#campo-variazioni');
+  const changes = target('.variazioni__pagina');
+  assert.equal(await changes.count(),8);
+  await search.fill('edizione marzo');
+  await search.fill('edizione marzo tipografia');
+  assert.equal(await changes.count(),1);
+  assert.match(await changes.first().textContent(),/20000/);
+  await field.selectOption('h1');
+  assert.equal(await changes.count(),0);
+  await field.selectOption('description');
+  assert.equal(await changes.count(),1);
+  await checkSize();
+  await target('[data-view="issues"]').click();
+  await target('#filtro-Nuovi').click();
+  assert.equal(await target('details.rilievo').count(),5);
+  await group.locator('summary').click();
+  await input.fill('Tipografia');
+  assert.equal(await group.locator('.prova').count(),1);
   assert.deepEqual(errors,[]);
   console.log('20.000 URL, ricerca per provenienza e titolo, andata e ritorno, cronologia, accessibilità e vista stretta verificati.');
 } catch (error) {

@@ -54,7 +54,7 @@ function removedLink(finding,old,seen,delta) {
 // Le scansioni simili hanno di solito lunghe sequenze nello stesso ordine.
 // Si crea un insieme di URL solo per la parte che differisce. L’ordine dei
 // nuovi riscontri segue il rapporto corrente, quello delle assenze il precedente.
-function changes(group,previous,delta) {
+function changes(group,previous,delta,index) {
   const {code,title,items} = group;
   const before = previous?.items ?? [];
   let i = 0;
@@ -72,18 +72,25 @@ function changes(group,previous,delta) {
   for (let j=i;j<a;j++) {
     const item = items[j];
     if (remaining.delete(item.url)) delta.unchanged++;
-    else delta.added.push({code,title,...item});
+    else if (delta.addedRanges) {
+      // [gruppo, primo incluso, fine esclusa] nel rapporto già inviato.
+      const last = delta.addedRanges.at(-1);
+      if (last?.[0] === index && last[2] === j) last[2]++;
+      else delta.addedRanges.push([index,j,j+1]);
+    } else delta.added.push({code,title,...item});
   }
   return remaining.size ? missing.filter(item => remaining.has(item.url)) : [];
 }
 
-export function compare(current, previous) {
+export function compare(current, previous, {compact = false} = {}) {
   if (!previous || current.site !== previous.site) return null;
-  const delta = {added:[],resolved:[],removedLinks:[],unknown:[],unchanged:0,incomplete:current.partial || previous.partial};
+  const delta = {resolved:[],removedLinks:[],unknown:[],unchanged:0,incomplete:current.partial || previous.partial};
+  if (compact) delta.addedRanges = [];
+  else delta.added = [];
   const before = new Map(previous.issues.map(group => [group.code,group]));
   const absent = new Map();
-  for (const group of current.issues) {
-    absent.set(group.code,changes(group,before.get(group.code),delta));
+  for (const [index,group] of current.issues.entries()) {
+    absent.set(group.code,changes(group,before.get(group.code),delta,index));
   }
   const memo = new Map();
   let seen,old;

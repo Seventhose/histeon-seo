@@ -1,13 +1,14 @@
 # Histeon SEO
 
-Scegli un sito, avvia la scansione e apri il primo intervento. Per ogni problema trovi le pagine coinvolte, il riscontro tecnico, cosa cambiare e come verificarlo. La versione desktop 0.4.0 è una prova locale per Linux x86_64. È compatibile con il plugin WordPress 0.2.0.
+Scegli un sito, avvia la scansione e apri il primo intervento. Per ogni problema trovi le pagine coinvolte, il riscontro tecnico, cosa cambiare e come verificarlo. La versione desktop 0.5.0 è una prova locale per Linux x86_64. È compatibile con il plugin WordPress 0.2.0.
 
 ## Primo giro senza toccare i siti
 
-1. Apri **Histeon-SEO-0.4.0-prova-x86_64.AppImage**. Tieni il file **histeon-seo-connector.mjs** nella stessa cartella. Il sito di prova `officina.test` è già pronto. Funziona offline.
+1. Apri **Histeon-SEO-0.5.0-prova-x86_64.AppImage**. Tieni il file **histeon-seo-connector.mjs** nella stessa cartella. Il sito di prova `officina.test` è già pronto. Funziona offline.
 2. In **Interventi** scegli **Alta**. Apri **Ripara i collegamenti interrotti** per vedere il vecchio link, la pagina di origine e il testo cliccabile.
 3. Premi l’indirizzo per vedere i dettagli in **Pagine**. Da qui puoi cercare per percorso o titolo, filtrare per esito e tornare alla prova.
-4. Scegli **Suggerisci priorità** per provare il modello. Puoi usare il rapporto e fermare il calcolo mentre lavora.
+4. Vai in **Scansioni** e premi **Prova il confronto**. Il secondo rapporto mostra la pagina delle iscrizioni di nuovo raggiungibile, un titolo che distingue il corso base e una descrizione per la stampa a mano. Il primo rapporto resta nello storico. **Analizza sito** su `officina.test` rilegge l’esempio originale.
+5. In **Interventi** scegli **Suggerisci priorità** per provare il modello. Puoi usare il rapporto e fermare il calcolo mentre lavora.
 
 Il collegamento WordPress è disponibile nei rapporti di siti veri. Il sito di esempio non ha un pannello amministrativo.
 
@@ -28,13 +29,15 @@ La [guida al connettore](CONNETTORE.md) spiega come usare Claude, ChatGPT, Antig
 - **Ctrl K** porta alla ricerca nel catalogo di MainWP. Seleziona un sito e premi **Analizza sito**. Se c’è un solo risultato, puoi usare Invio. Il catalogo è di sola lettura. Controlla la fonte e la data in basso prima di usare un elenco salvato in precedenza.
 - **Ctrl L** seleziona l’indirizzo. Puoi scrivere direttamente un dominio o un URL, preferibilmente la home HTTPS definitiva. Un percorso iniziale limita la scansione a quella sezione.
 - Per un gruppo scegli **Seleziona**, spunta i siti e avvia. Il riepilogo mette in evidenza i siti con più gruppi di problemi ad alta priorità. **Interrompi** conserva i rapporti già conclusi.
-- **Attività** mostra l’ultimo rapporto di ogni sito. **Scansioni** confronta ciascun rapporto con il precedente dello stesso sito. **Esporta CSV** salva i riscontri in un file nuovo.
+- **Attività** mostra l’ultimo rapporto di ogni sito. **Scansioni** confronta ciascun rapporto con il precedente dello stesso sito. Puoi cambiare entrambi i riferimenti. **Esporta CSV** salva i riscontri in un file nuovo.
 - In **Opzioni** scegli il limite per sito, l’inventario pubblico di WordPress e il modello locale. Il limite iniziale è 5.000 URL, regolabile da 50 a 20.000. Una scansione incompleta lo segnala nel rapporto.
 
 ## Sospendi e riprendi
 
 - In **Risultati provvisori** vedi il sito in corso, gli ultimi sei indirizzi elaborati e il grafico di copertura. Puoi consultare **Ultimo rapporto** o aprire un altro sito dal catalogo. Con **Vedi scansione** torni alla lettura in corso. Solo i rapporti conclusi alimentano lo storico, il CSV e i modelli.
-- **Pausa** salva sul PC le pagine elaborate, le fonti e la posizione nell’elenco dei siti. Anche una chiusura normale della finestra salva la coda. La chiusura forzata o un guasto del computer possono perdere il lavoro successivo all’ultima pausa.
+- **Pausa** salva sul PC le pagine elaborate, le fonti e la posizione nell’elenco dei siti. Anche una chiusura normale della finestra salva la coda.
+- Dopo i primi URL elaborati, Histeon crea un punto di recupero locale. Lo aggiorna al primo avanzamento utile dopo due minuti o altri 500 URL. In caso di uscita improvvisa puoi perdere il lavoro successivo all’ultimo salvataggio. Se il programma si interrompe prima del primo salvataggio non c’è ancora un punto da cui ripartire.
+- Se il salvataggio automatico fallisce, la lettura prosegue e compare un avviso. Prima di chiudere verifica lo spazio su disco e premi **Pausa**.
 - **Riprendi** rilegge le regole del sito. Le pagine in attesa di risposta possono essere richieste di nuovo. Se sono cambiate le regole o sono passate 24 ore dall’inizio, Histeon ricomincia il sito corrente e conserva gli altri rapporti. Riaprire l’app lascia il lavoro in pausa.
 - **Interrompi** abbandona la parte ancora in corso. Per iniziare un’altra coda termina o interrompi quella in pausa. Il modello locale ha un comando di arresto separato.
 - La barra conta gli indirizzi elaborati rispetto agli URL scoperti finora. Il totale può aumentare. Gli indirizzi esclusi da robots.txt hanno un esito nel grafico e restano fuori dalle richieste HTTP. La durata del rapporto esclude il tempo in pausa.
@@ -43,8 +46,25 @@ La [guida al connettore](CONNETTORE.md) spiega come usare Claude, ChatGPT, Antig
 
 - In un intervento con più di 12 URL cerca per indirizzo, titolo, testo del rilievo o provenienza. Per esempio, puoi usare il testo del link rotto. Gli accenti e l’ordine delle parole non contano.
 - Apri un indirizzo per esaminare la pagina. **Torna all’intervento** riporta alla stessa posizione della ricerca. Nella scheda della pagina gli interventi portano alla prova specifica.
-- **Nuovi** elenca le segnalazioni apparse rispetto alla scansione precedente. Il filtro compare per due rapporti completi e quando esistono nuove segnalazioni. In **Pagine** trovi anche **Con nuovi riscontri**.
+- **Nuovi** elenca le segnalazioni apparse rispetto al riferimento scelto. Il filtro compare per due rapporti completi e quando esistono nuove segnalazioni. In **Pagine** trovi anche **Con nuovi riscontri**.
 - In **Scansioni** puoi aprire gli indirizzi presenti nel rapporto e tornare al confronto. Un nuovo titolo in conflitto con un altro o un noindex ancora presente restano da riconfermare.
+
+### Segui un percorso
+
+In **Pagine** combina la ricerca, il filtro per esito e i pulsanti da **0 clic** a **4 o più clic**. Per esempio, scegli **Errori** e **2 clic**. I contatori seguono la ricerca e il filtro per esito. Apri la scheda per vedere un percorso minimo dall’indirizzo iniziale. Premi una tappa per controllarla e **Torna all’elenco** per riprendere la ricerca.
+
+Il punto di partenza vale zero clic. I reindirizzamenti automatici restano visibili e non aggiungono clic. Contano i collegamenti interni trovati nell’HTML. Un URL può risultare **Senza percorso** anche quando è elencato nella sitemap o in WordPress. In una scansione parziale o con provenienze incomplete potrebbe mancare un collegamento più breve.
+
+## Confronta due scansioni
+
+1. Apri **Scansioni**. Seleziona un **Rapporto aperto** e, in **Confronta con**, una scansione precedente dello stesso sito. I numeri distinguono anche le scansioni eseguite nello stesso secondo. Il riferimento scelto vale anche per **Nuovi** e **Pagine → Con variazioni**.
+2. In **Variazioni per pagina** cerca un indirizzo o una parola nei valori **Prima** e **Ora**. Puoi isolare risposta HTTP, destinazione di un reindirizzamento, direttive noindex e nofollow, canonical, titolo HTML, descrizione, H1 o lingua.
+3. **Esporta variazioni** crea un CSV con le date dei due rapporti e una riga per ciascun campo selezionato. Include tutti i risultati filtrati, anche nelle pagine successive. Scegli un nome libero. **Esporta CSV** in alto continua a esportare tutti i riscontri del rapporto aperto.
+4. **Vai ai riscontri** mostra quali segnalazioni sono nuove, risolte o ancora da verificare. La scomparsa di un indirizzo dal rapporto, da sola, non dimostra che la pagina sia stata eliminata.
+
+Il confronto usa gli URL esatti dei due rapporti. **Solo nel riferimento** e **Solo nel rapporto aperto** indicano dove è stato osservato l’indirizzo. Prima di trarre conclusioni controlla i limiti e la copertura di entrambe le letture.
+
+Se il rapporto aperto è il più recente e il valore precedente è un testo semplice e univoco, puoi scegliere **Proponi il titolo precedente** oppure **Proponi la descrizione precedente**. Controlla la bozza, modificala se serve e inviala al plugin. L’applicazione e l’eventuale annullamento si confermano in WordPress.
 
 ## Collega il plugin WordPress
 
@@ -89,7 +109,6 @@ Il titolo editoriale, il contenuto e i dati di Etch e Histeon restano invariati.
 
 Il plugin lavora su pagine, articoli e prodotti pubblicati e senza password. Modifica i collegamenti esatti nel contenuto HTML standard, anche nei blocchi supportati. Per menu, template, shortcode o dati dei builder apri l’editor di origine. Una correzione può interessare più occorrenze dello stesso indirizzo nella pagina, il numero è indicato nel confronto.
 
-
 ## Dati e limiti
 
 - La scansione è anonima. Segue link interni, sitemap e, quando disponibile, l’elenco pubblico di WordPress. Rispetta robots.txt e filtra percorsi amministrativi, azioni, parametri sconosciuti e file statici. Un URL senza alcuna fonte di scoperta può restare fuori dal rapporto.
@@ -97,7 +116,7 @@ Il plugin lavora su pagine, articoli e prodotti pubblicati e senza password. Mod
 - L’analisi legge l’HTML restituito dal server. Non esegue il JavaScript del sito e non misura l’indicizzazione effettiva o le posizioni di Google. Un avviso di verifica richiede un giudizio sul contenuto.
 - Il modello **Qwen3 8B** opzionale ordina fino a tre interventi usando etichette tecniche e conteggi. Per scrivere bozze usa solo i dati della pagina visualizzati in anteprima e le tue indicazioni. Funziona offline. I controlli funzionano anche senza il modello.
 - Gli assistenti esterni vedono soltanto i dati che condividi. Il piano contiene istruzioni tecniche e conteggi. Una bozza usa titolo, H1, descrizione e note, che possono includere informazioni identificative. Una volta incollati in chat, i dati sono soggetti alle condizioni del servizio scelto.
-- I rapporti con URL e prove sono in `~/.local/share/histeon-seo/scansioni.sqlite`, o nella corrispondente cartella XDG. Nello stesso archivio la coda in pausa e le proposte inviate, con il loro ultimo riscontro, restano separate dai rapporti. Non vengono aggiunte ai dati per i modelli o al CSV. La chiave privata, quando salvabile, è protetta dal portachiavi. Il plugin conserva in WordPress le proposte, lo stato e una copia del valore prima della modifica. Conserva con cura anche i CSV.
+- I rapporti con URL e prove sono in `~/.local/share/histeon-seo/scansioni.sqlite`, o nella corrispondente cartella XDG. Nello stesso archivio il punto di recupero, la coda in pausa e le proposte inviate, con il loro ultimo riscontro, restano separati dai rapporti. Non vengono aggiunti ai dati per i modelli o al CSV. La chiave privata, quando salvabile, è protetta dal portachiavi. Il plugin conserva in WordPress le proposte, lo stato e una copia del valore prima della modifica. Conserva con cura anche i CSV.
 - La coda accetta fino a 50 proposte in attesa e 500 voci complessive. Le voci annullate o scartate da oltre 30 giorni escono dalla coda al nuovo invio. La copia del singolo campo non sostituisce un backup del sito.
 
 ## Sorgenti e prove locali

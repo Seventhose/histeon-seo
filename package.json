@@ -1,7 +1,7 @@
 {
   "name": "histeon-seo",
   "productName": "Histeon SEO",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Analisi SEO, rapporti locali e proposte di correzione per WordPress",
   "private": true,
   "license": "GPL-3.0-or-later",
@@ -21,6 +21,7 @@
     "test:desktop": "xvfb-run -a -s '-screen 0 1700x1060x24' node test/finestra.mjs",
     "test:diretta": "xvfb-run -a -s '-screen 0 1700x1060x24' node test/diretta.mjs",
     "test:volume": "xvfb-run -a -s '-screen 0 1700x1060x24' node test/volume.mjs",
+    "test:storico": "xvfb-run -a -s '-screen 0 1700x1060x24' node test/storico.mjs",
     "pacchetto": "node scripts/pacchetto.mjs",
     "plugin": "node scripts/plugin.mjs"
   },

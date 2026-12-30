@@ -22,7 +22,13 @@ const liveView = (() => {
     if (drawn?.site !== site) $('titolo-diretta').textContent = address(site);
     const pending = found - done;
     const queue = pending === 1 ? '1 URL in attesa' : number(pending) + ' URL in attesa';
-    $('dati-diretta').textContent = (pending ? queue + ' · ' : '') + 'Limite di ' + number(limit) + ' URL';
+    const stats = [pending && queue,'Limite di ' + number(limit) + ' URL'];
+    if (paused && latest.recovery) stats.push('Riprendi per continuare dal punto salvato sul PC.');
+    if (!paused && latest.recovery) {
+      stats.push('Salvati sul PC · ' + number(latest.recovery.done) + ' URL alle ' + time(latest.recovery.saved));
+    }
+    if (!paused && latest.recoveryFailed) stats.push('Salvataggio non riuscito. Controlla lo spazio disponibile.');
+    $('dati-diretta').textContent = stats.filter(Boolean).join(' · ');
     $('ultimo-rapporto').hidden = !state.latest.some(entry => entry.site === site);
     const hasItems = Boolean(live?.recent.length);
     $('attesa-diretta').hidden = hasItems;

@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { scan, normalizeSite } from '../motore/scansione.mjs';
 import { compare } from '../motore/archivio.mjs';
+import { issueCsv,variationCsv } from '../motore/csv.mjs';
+export { asCsv,issueCsv } from '../motore/csv.mjs';
+import { variations } from '../motore/variazioni.mjs';
 import { preview } from '../motore/avanzamento.mjs';
-import { sampleSite, readSample } from '../motore/campione.mjs';
+import { sampleSite, readSample, readRevisedSample } from '../motore/campione.mjs';
 import { advise } from '../fonti/modello.mjs';
 import { verifyChange } from '../fonti/verifica.mjs';
 import { prepareChange } from '../fonti/wordpress.mjs';
@@ -14,6 +17,10 @@ function settings(request) {
   const sites = [...new Set(request.sites.map(normalizeSite))];
   const {limit} = request;
   if (!Number.isInteger(limit) || limit < 1 || limit > 20000) throw new Error('Limite non valido.');
+  if (request.simulate === true) {
+    if (sites.length !== 1 || sites[0] !== sampleSite) throw new Error('Il confronto di prova è riservato al sito di esempio.');
+    return {sites,limit:50,useModel:false,wordpress:false,simulate:true};
+  }
   return {sites,limit,useModel:request.useModel === true,wordpress:request.wordpress !== false};
 }
 
@@ -27,7 +34,20 @@ function review(summary) {
       completedIds.some(id => typeof id !== 'string' || !/^[a-f0-9-]{36}$/.test(id))) {
     throw new Error('Dati della pausa non validi.');
   }
-  return {...request,site,total,position,done,found,completedIds,saved,live:preview(summary.live,done,site)};
+  return {...request,site,total,position,done,found,completedIds,saved,recovery:summary.recovery === true,live:preview(summary.live,done,site)};
+}
+
+function pair(history,id,against) {
+  const index = id ? history.findIndex(item => item.id === id) : 0;
+  const current = history[index];
+  // La posizione nello storico risolve anche scansioni con data identica.
+  // Escludi riferimenti più recenti, di altri siti o uguali al rapporto aperto.
+  const reference = against === undefined ? index + 1 : history.findIndex(item => item.id === against);
+  if (against !== undefined && (!current || reference <= index)) {
+    throw new Error('Il riferimento deve essere una scansione precedente di questo sito.');
+  }
+  const previous = current && history[reference];
+  return {current,previous};
 }
 
 export class Service {
@@ -51,28 +71,39 @@ export class Service {
     return {latest:this.archive.latest(), sample:sampleSite, progress:this.progress, paused:this.pauseInfo()};
   }
 
-  presentation(site, id) {
+  presentation(site, id, {known,against,compact = false} = {}) {
     const revision = this.archive.revision();
     const history = this.archive.history(site);
-    const index = id ? history.findIndex(item => item.id === id) : 0;
-    const current = history[index];
-    const previous = current && history[index + 1];
-    const reportText = current ? this.archive.text(current.id) : null;
+    const {current,previous} = pair(history,id,against);
+    const stopped = current?.model === 'pending' && !this.pending.includes(current.id) && this.model?.id !== current.id;
+    const ticket = current ? {site,id:current.id,revision,against:previous?.id ?? null,stopped} : null;
+    const sameReport = !!(ticket && known && known.revision === revision && known.id === current.id &&
+      known.site === site && known.stopped === stopped);
+    const reuse = sameReport && known.against === ticket.against;
+    const reuseReport = compact && sameReport;
+    // Il riferimento non sceglie i record. Convalida soltanto i dati già presenti
+    // nella finestra. Cronologia e proposte si rileggono anche in caso di riuso.
+    const checks = current ? this.archive.checks(current.id) : [];
+    if (reuse) return {ticket,reuse,reportText:null,deltaText:null,history,stopped,checks};
+    const reportText = current && !reuseReport ? this.archive.text(current.id) : null;
     let deltaText = null;
-    if (reportText && previous) {
+    if ((reportText || reuseReport) && previous) {
       const last = this.lastComparison;
-      if (last?.revision === revision && last.site === site && last.id === current.id && last.previous === previous.id) {
+      if (last?.revision === revision && last.site === site && last.id === current.id &&
+          last.previous === previous.id && last.compact === compact) {
         deltaText = last.deltaText;
       } else {
-        const delta = compare(JSON.parse(reportText),this.archive.read(previous.id));
+        const report = reuseReport ? this.archive.read(current.id) : JSON.parse(reportText);
+        const before = this.archive.read(previous.id);
+        const delta = compare(report,before,{compact});
+        if (delta) delta.variations = variations(report,before);
         deltaText = delta && JSON.stringify(delta);
         // Conserva al massimo un confronto piccolo. Niente pagine o copie dell'intero archivio.
         this.lastComparison = deltaText && deltaText.length <= 2 * 1024 * 1024 ?
-          {revision,site,id:current.id,previous:previous.id,deltaText} : null;
+          {revision,site,id:current.id,previous:previous.id,compact,deltaText} : null;
       }
     }
-    const stopped = current?.model === 'pending' && !this.pending.includes(current.id) && this.model?.id !== current.id;
-    return {reportText,deltaText,history,stopped,checks:reportText ? this.archive.checks(current.id) : []};
+    return {ticket,reuse,reuseReport,reportText,deltaText,history,stopped,checks};
   }
 
   view(site, id) {
@@ -80,6 +111,25 @@ export class Service {
     const report = reportText && JSON.parse(reportText);
     if (report && stopped) report.advice = {status:'stopped'};
     return {report,history,checks,delta:deltaText && JSON.parse(deltaText)};
+  }
+
+  exportData(id,filter) {
+    const report = this.archive.read(id);
+    if (!report || report.id !== id) throw new Error('Rapporto non disponibile.');
+    let content;
+    if (filter === undefined) {
+      content = issueCsv(report);
+    } else {
+      if (typeof filter?.against !== 'string' || filter.revision !== this.archive.revision()) {
+        throw new Error('Il confronto è cambiato. Riapplica i filtri prima di esportare.');
+      }
+      const {previous} = pair(this.archive.history(report.site),id,filter.against);
+      const before = this.archive.read(previous.id);
+      if (filter.revision !== this.archive.revision()) throw new Error('Riapri il confronto.');
+      const items = variations(report,before);
+      content = variationCsv(report,before,items,filter);
+    }
+    return {site:report.site,finished:report.finished,content};
   }
 
   recordChange(report,input) {
@@ -138,17 +188,45 @@ export class Service {
     return job.sites;
   }
 
-  pause() {
-    if (!this.current || this.current.signal.aborted) return null;
+  savePoint(recovery) {
     const {index,sites,limit,useModel,wordpress,completedIds,failures,capture,resume} = this.job;
     if (index >= sites.length) return null;
     const checkpoint = capture ? capture() : resume ?? null;
+    if (recovery && !checkpoint) return null;
     const summary = {
-      version:1, sites, limit, useModel, wordpress, site:sites[index], total:sites.length,
+      version:1, sites, limit, useModel, wordpress, simulate:this.job.simulate === true, site:sites[index], total:sites.length,
       position:index+1, completedIds, saved:Date.now(), done:checkpoint?.done ?? 0, found:checkpoint?.queue.length ?? 0,
-      live:preview(checkpoint?.live,checkpoint?.done,sites[index])
+      live:preview(checkpoint?.live,checkpoint?.done,sites[index]),recovery
     };
     this.archive.savePause(summary,{failures,checkpoint});
+    return summary;
+  }
+
+  saveProgress(state) {
+    const job = this.job;
+    if (!job || this.current.signal.aborted || !state.done || ['analysis','robots'].includes(state.phase)) return;
+    const last = job.attempt;
+    // Un solo punto nello spazio della pausa. Le richieste ancora in volo
+    // restano in attesa. Nessun timer e nessuna nuova richiesta al riavvio.
+    if (!last && state.phase !== 'pages' && state.elapsed < 120000) return;
+    if (last && state.elapsed-last.elapsed < 120000 && state.done-last.done < 500) return;
+    job.attempt = {elapsed:state.elapsed,done:state.done};
+    try {
+      const summary = this.savePoint(true);
+      if (summary) {
+        job.recoveryPoint = {done:summary.done,saved:summary.saved};
+        job.recoveryFailed = false;
+      }
+    } catch {
+      // Un errore non cancella la precedente copia valida né ferma la scansione.
+      job.recoveryFailed = true;
+    }
+  }
+
+  pause() {
+    if (!this.current || this.current.signal.aborted) return null;
+    const summary = this.savePoint(false);
+    if (!summary) return null;
     this.job.paused = summary;
     this.current.abort();
     return summary;
@@ -169,7 +247,7 @@ export class Service {
   }
 
   stop() {
-    if (!this.current || this.job.resuming || this.job.paused) this.archive.clearPause();
+    if (!this.current || this.job.resuming || this.job.paused || this.job.recoveryPoint) this.archive.clearPause();
     if (this.current) {
       this.job.paused = null;
       this.current.abort();
@@ -183,33 +261,40 @@ export class Service {
       while (job.index < sites.length && !signal.aborted) {
         const site = sites[job.index];
         let last = 0;
+        job.attempt = job.recoveryPoint = null;
+        job.recoveryFailed = false;
         const progress = state => {
+          this.saveProgress(state);
           if (state.phase === 'pages' && this.progress?.phase === 'pages' && Date.now() - last < 140) return;
           last = Date.now();
-          this.progress = {...state, site, position:job.index + 1, total:sites.length};
+          this.progress = {...state, site, position:job.index + 1, total:sites.length,
+            recovery:job.recoveryPoint,recoveryFailed:job.recoveryFailed};
           this.send('progress', this.progress);
         };
         try {
+          const local = job.simulate ? readRevisedSample : readSample;
           const report = await scan(site, {
-            limit, signal, progress, wordpress, read:site === sampleSite ? readSample : undefined,
+            limit, signal, progress, wordpress, read:site === sampleSite ? local : undefined,
             resume:job.resume, capture:get => { job.capture = get; }
           });
           signal.throwIfAborted();
+          if (job.simulate) report.simulated = true;
           report.advice = {status:!report.issues.length ? 'empty' : useModel ? 'pending' : 'off'};
-          if (job.resuming) this.archive.finishPause(report);
+          if (job.resuming || job.recoveryPoint) this.archive.finishPause(report);
           else this.archive.save(report);
           completedIds.push(report.id);
           job.resuming = false;
+          job.recoveryPoint = null;
           job.resume = job.capture = null;
           job.index++;
           if (report.advice.status === 'pending') this.pending.push(report.id);
-          this.send('report', {site, id:report.id, latest:this.archive.latest()});
+          this.send('report', {site, id:report.id, latest:this.archive.latest(), simulated:report.simulated});
           void this.evaluateNext();
         } catch (error) {
           if (signal.aborted) break;
           const expected = /^(Impossibile leggere robots\.txt|Scansione fermata|Dati della scansione in pausa)/.test(error.message);
           failures.push({site, message:expected ? error.message : 'Analisi non riuscita. Controlla l’indirizzo e lo spazio disponibile.'});
-          if (job.resuming) break;
+          if (job.resuming || job.recoveryPoint) break;
           job.index++;
           job.capture = null;
         }
@@ -219,7 +304,7 @@ export class Service {
       this.progress = null;
       this.job = null;
       if (!this.closing) {
-        const paused = job.paused || (!signal.aborted && job.resuming ? this.pauseInfo() : null);
+        const paused = job.paused || (!signal.aborted && (job.resuming || job.recoveryPoint) ? this.pauseInfo() : null);
         this.send('finished', {completed:completedIds.length, canceled:signal.aborted && !paused, paused, failures});
       }
     }
@@ -285,23 +370,4 @@ export class Service {
     this.model?.controller.abort();
     this.archive.close();
   }
-}
-
-function csvCell(value) {
-  let text = String(value ?? '').replace(/[\r\n\x00]/g, ' ');
-  if (/^\s*[=+@-]/.test(text)) text = "'" + text;
-  return '"' + text.replaceAll('"', '""') + '"';
-}
-
-export function asCsv(report) {
-  const rows = [['Sito','Data','Copertura','Priorità','Intervento','URL','Riscontro','Provenienza','Azione','Verifica']];
-  const pages = new Map(report.pages.map(page => [page.url,page]));
-  for (const group of report.issues) {
-    for (const item of group.items) {
-      const page = pages.get(item.url);
-      rows.push([report.site,report.finished,report.partial ? 'Parziale' : 'Fine coda',group.priority,group.title,
-        item.url,item.detail,page?.sources.join(' | '),group.action,group.check]);
-    }
-  }
-  return '\uFEFF' + rows.map(row => row.map(csvCell).join(';')).join('\r\n') + '\r\n';
 }

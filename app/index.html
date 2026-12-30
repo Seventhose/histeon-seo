@@ -12,6 +12,8 @@
   <script defer src="verifiche.js"></script>
   <script defer src="modelli.js"></script>
   <script defer src="diretta.js"></script>
+  <script defer src="percorsi.js"></script>
+  <script defer src="storico.js"></script>
   <script defer src="vista.js"></script>
 </head>
 <body class="xb-telaio spazio-seo" data-xb-filo="seo">
@@ -33,7 +35,7 @@
       <button type="button" id="impostazioni" class="binario__voce" aria-haspopup="dialog" title="Opzioni di scansione">
         <span data-icon="settings" aria-hidden="true"></span>Opzioni
       </button>
-      <span class="binario__versione">0.4.0</span>
+      <span class="binario__versione">0.5.0</span>
     </nav>
     <aside class="catalogo" id="catalogo" aria-label="Catalogo dei siti">
       <header class="catalogo__marchio">
@@ -155,10 +157,14 @@
     <h3>Analizza un sito</h3>
     <p>Premi <kbd>Ctrl K</kbd> per cercare un sito in MainWP oppure <kbd>Ctrl L</kbd> per incollare un indirizzo. Scegli <strong>Analizza sito</strong>. Per più siti, usa <strong>Seleziona</strong> nel catalogo.</p>
     <p>Durante la lettura vedi gli ultimi sei indirizzi esaminati. Puoi aprire un rapporto salvato e tornare ai risultati provvisori con <strong>Vedi scansione</strong>.</p>
-    <p>Con <strong>Pausa</strong> o chiudendo la finestra salvi la coda sul PC. Usa <strong>Riprendi</strong> per continuare. Se sono cambiate le regole del sito o sono passate 24 ore dall’inizio, Histeon riesamina il sito in corso. <strong>Interrompi</strong> conserva solo i rapporti già conclusi.</p>
+    <p>Con <strong>Pausa</strong> o chiudendo la finestra salvi la coda sul PC. Durante la scansione l’app salva anche punti di recupero. Se la lettura si interrompe all’improvviso, controlla il numero di URL salvati e premi <strong>Riprendi</strong>. Se sono cambiate le regole del sito o sono passate 24 ore dall’inizio, Histeon riesamina il sito in corso. <strong>Interrompi</strong> conserva solo i rapporti già conclusi.</p>
     <h3>Decidi cosa correggere</h3>
     <p>Apri un intervento per leggere le prove, le pagine di origine e il controllo da rifare. In <strong>Pagine</strong> trovi anche gli indirizzi senza errori. Il modello locale può ordinare le prime azioni.</p>
     <p>Negli elenchi lunghi puoi cercare anche il testo del link o la pagina di provenienza. Apri un URL e usa <strong>Torna all’intervento</strong> per ritrovare la stessa posizione. Il filtro <strong>Nuovi</strong> compare quando due scansioni complete mostrano nuove segnalazioni.</p>
+    <p>In <strong>Pagine</strong> scegli la distanza in clic dal punto di partenza. Apri una pagina per seguire i link rilevati. Un indirizzo <strong>Senza percorso</strong> può essere arrivato dalla sitemap o dall’elenco di WordPress.</p>
+    <h3>Controlla cosa è cambiato</h3>
+    <p>Apri <strong>Scansioni</strong> e scegli due rapporti dello stesso sito. Cerca un URL o una parola nei valori prima e dopo, poi usa <strong>Esporta variazioni</strong> per salvare tutti i risultati filtrati. Per fare pratica, in <strong>Sito di prova → Scansioni</strong> premi <strong>Prova il confronto</strong>.</p>
+    <p>Dall’ultimo rapporto puoi proporre il titolo o la descrizione precedente, quando disponibili. Rileggi la bozza prima di inviarla a WordPress.</p>
     <h3>Usa il modello che preferisci</h3>
     <p>Apri <strong>Modelli</strong> e scegli il compito e l’assistente. Controlla i dati e incolla la richiesta nella chat. Il connettore MCP riporta qui la risposta. Con <strong>Solo chat</strong> la incolli tu. Rivedi il piano prima di salvarlo o la bozza prima di inviarla.</p>
     <h3>Invia una proposta a WordPress</h3>

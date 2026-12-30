@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { cleanUrl, normalizeSite } from '../motore/indirizzi.mjs';
 import { SafeHttpClient } from '../motore/librerie.mjs';
+import { simpleText } from '../motore/variazioni.mjs';
 import { sampleSite } from '../motore/campione.mjs';
 
 export function siteFor(report) {
@@ -92,8 +93,7 @@ export function prepareChange(report,input) {
     return {field,url,old,after,observed:''};
   }
   if (!['title','description'].includes(field)) throw new Error('Campo non gestito.');
-  if (!after || after === source[field] || /[<>\p{Cc}\p{Cf}]|%[a-z0-9_:-]+%|\[[^\]]+\]|\{\{|\}\}/iu.test(after) ||
-      [...after].length > (field === 'title' ? 200 : 500)) {
+  if (after === source[field] || !simpleText(field,after)) {
     throw new Error('Inserisci un nuovo testo semplice, senza codice, variabili o ritorni a capo.');
   }
   const change = {field,url,after,observed:(source[field] || '').slice(0,800),old:''};

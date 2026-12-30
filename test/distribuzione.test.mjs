@@ -11,8 +11,8 @@ const root = fileURLToPath(new URL('../',import.meta.url));
 const json = async name => JSON.parse(await readFile(join(root,name),'utf8'));
 const run = promisify(execFile);
 
-test('la schermata del rapporto usa solo dati grafici e il manuale la collega',async () => {
-  const png = await readFile(join(root,'docs/rapporto.png'));
+for (const name of ['rapporto','confronto']) test('il manuale collega il PNG di '+name+' senza metadati aggiuntivi',async () => {
+  const png = await readFile(join(root,'docs/'+name+'.png'));
   assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
   assert.equal(png.readUInt32BE(16),1440);
   assert.equal(png.readUInt32BE(20),1010);
@@ -23,7 +23,7 @@ test('la schermata del rapporto usa solo dati grafici e il manuale la collega',a
     end += 12+png.readUInt32BE(end);
   }
   assert.equal(end,png.length);
-  assert.ok((await readFile(join(root,'README.md'),'utf8')).includes('](docs/rapporto.png)'));
+  assert.ok((await readFile(join(root,'README.md'),'utf8')).includes('](docs/'+name+'.png)'));
 });
 
 test('nessun modulo o carattere della suite richiede una cartella di lavoro esterna',async () => {
@@ -34,6 +34,11 @@ test('nessun modulo o carattere della suite richiede una cartella di lavoro este
   assert.ok((await readFile(join(root,'app/index.html'),'utf8')).includes('>'+pkg.version+'<'));
   const lock = await json('package-lock.json');
   assert.equal(pkg.version,lock.version);
+  assert.equal(lock.packages[''].version,pkg.version);
+  assert.ok(pkg.scripts['test:storico']?.endsWith('node test/storico.mjs'));
+  const guide = await readFile(join(root,'LEGGIMI.md'),'utf8');
+  assert.ok(guide.includes('Histeon-SEO-'+pkg.version+'-prova-x86_64.AppImage'));
+  assert.ok(guide.includes('Prova il confronto') && guide.includes('Esporta variazioni'));
   for (const field of ['dependencies','devDependencies']) {
     assert.deepEqual(lock.packages[''][field],pkg[field]);
     for (const [name,version] of Object.entries(pkg[field])) {

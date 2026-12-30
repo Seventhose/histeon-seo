@@ -14,7 +14,23 @@ const pages = [
   ['archivio/', 'Archivio dei corsi', 'Laboratori delle passate edizioni.', '<p>Archivio ad uso interno.</p>']
 ];
 
+const revised = pages.map(([path,title,description,body]) => {
+  if (path === 'corsi/base/') title = 'Legatoria per principianti';
+  if (path === 'corsi/stampa/') description = 'Componi una pagina con caratteri mobili e stampala a mano in laboratorio.';
+  return [path,title,description,body];
+});
+revised.push(['iscrizioni/','Iscrizioni ai corsi','Come prenotare un posto in laboratorio.',
+  '<p>Per iscriverti indica il corso e la data che preferisci.</p><a href="/contatti/">Contatti</a>']);
+
 export async function readSample(url) {
+  return respond(url,pages);
+}
+
+export async function readRevisedSample(url) {
+  return respond(url,revised);
+}
+
+function respond(url,pages) {
   function response(status, content, type, extra = {}) {
     return {status, body:Buffer.from(content), headers:{'content-type':type, ...extra}};
   }

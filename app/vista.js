@@ -79,7 +79,7 @@ function nextArrow() {
 const state = {
   sites:[], latest:[], sample:'', site:'', model:null, data:null, pageByUrl:new Map(), multiple:false,
   selected:new Set(), active:'issues', filter:'Tutti', busy:false, generation:0, queue:[], open:null,
-  visible:[], completed:[], paused:null, back:null, groupsAt:null, onlyUrl:null
+  visible:[], completed:[], paused:null, back:null, groupsAt:null, onlyUrl:null, recent:null
 };
 const small = matchMedia('(max-width: 64rem)');
 
@@ -122,6 +122,7 @@ function controls() {
   const locked = state.busy || Boolean(state.paused) || wpChecks.busy;
   wpChecks.lock();
   $('analizza').disabled = locked || (state.multiple && !count);
+  if ($('prova-confronto')) $('prova-confronto').disabled = locked || state.multiple;
   $('multipla').disabled = locked;
   $('multipla').textContent = state.multiple ? 'Annulla' : 'Seleziona';
   $('conferma').hidden = !state.multiple;
@@ -210,37 +211,74 @@ async function loadSites() {
   } finally { $('ricarica').disabled = false; }
 }
 
-// Il rapporto attraversa il canale di Electron nello stesso formato dell'archivio.
-// La finestra ricostruisce gli oggetti una volta sola, se la scelta è ancora attuale.
-async function readReport(site,id,generation) {
-  const {reportText,deltaText,history,checks,stopped} = await window.seo.view(site,id);
-  if (generation !== undefined && generation !== state.generation) return null;
-  const report = reportText && JSON.parse(reportText);
-  if (report && stopped) report.advice = {status:'stopped'};
-  return {report,history,checks,delta:deltaText && JSON.parse(deltaText)};
+// Gli intervalli seguono l'ordine del rapporto. Un gruppo interamente nuovo
+// non richiede nemmeno una seconda lista dei suoi riscontri.
+function readComparison(text,report) {
+  if (!text) return null;
+  const {addedRanges,...delta} = JSON.parse(text);
+  const addedGroups = [];
+  let previous;
+  for (const [index,start,end] of addedRanges) {
+    const group = report.issues[index];
+    if (start === 0 && end === group.items.length) addedGroups.push(group);
+    else {
+      if (previous !== index) addedGroups.push({...group,items:[]});
+      const {items} = addedGroups.at(-1);
+      for (let i=start;i<end;i++) items.push(group.items[i]);
+    }
+    previous = index;
+  }
+  return {...delta,addedGroups};
 }
 
-async function choose(site, id, active = 'issues', keepLive = false) {
+// Il rapporto attraversa il canale di Electron nello stesso formato dell'archivio.
+// La finestra ricostruisce gli oggetti una volta sola, se la scelta è ancora attuale.
+async function readReport(site,id,generation,against) {
+  const known = [state.data,state.recent].find(data => data?.ticket?.site === site &&
+    data.ticket.id === (id || data.history[0]?.id));
+  const {reportText,deltaText,history,checks,stopped,ticket,reuse,reuseReport} = await window.seo.view(site,id,known?.ticket,against);
+  if (generation !== undefined && generation !== state.generation) return null;
+  if (reuse) return {...known,history,checks,ticket};
+  const report = reuseReport ? known.report : reportText && JSON.parse(reportText);
+  const reportSize = reuseReport ? known.reportSize : reportText?.length ?? 0;
+  const pageByUrl = reuseReport ? known.pageByUrl : new Map();
+  if (report && !reuseReport) {
+    if (stopped) report.advice = {status:'stopped'};
+    for (const page of report.pages) pageByUrl.set(page.url,page);
+  }
+  return {report,history,checks,delta:readComparison(deltaText,report),ticket,pageByUrl,
+    reportSize,size:reportSize + (deltaText?.length ?? 0)};
+}
+
+async function choose(site, id, active = 'issues', keepLive = false, against, focus) {
   const generation = ++state.generation;
   let data;
-  try { data = await readReport(site,id,generation); }
+  try { data = await readReport(site,id,generation,against); }
   catch {
     if (generation === state.generation) message('Rapporto non leggibile. Controlla l’archivio locale.',true);
     return;
   }
   if (!data || generation !== state.generation) return;
   if (!keepLive) liveView.browse();
+  // Un solo altro rapporto, già decodificato, per il ritorno dallo storico.
+  // Non conservare nodi DOM, riferimenti superati o rapporti oltre il limite.
+  const prior = state.data;
+  if (prior?.report && prior.report.id !== data.report?.id) {
+    state.recent = prior.size <= 16 * 1024 * 1024 && (!data.ticket ||
+      prior.ticket.revision === data.ticket.revision) ? prior : null;
+  } else if (state.recent?.ticket.revision !== data.ticket?.revision) state.recent = null;
   state.site = site;
   state.data = data;
   state.groupsAt = state.back = state.onlyUrl = null;
   state.active = active;
   state.filter = 'Tutti';
-  state.pageByUrl = new Map(data.report?.pages.map(page => [page.url,page]) ?? []);
+  state.pageByUrl = data.pageByUrl;
   state.open = null;
   if (!state.multiple) $('url').value = liveView.site ?? site;
   renderSites();
   render();
-  window.scrollTo(0,0);
+  if (focus && $(focus)) $(focus).focus();
+  else window.scrollTo(0,0);
 }
 
 const categories = [
@@ -388,7 +426,9 @@ function adviceBox(report) {
 
 function showPage(url) {
   // Conserva una sola vista scollegata, inclusi filtri, pagina e focus.
-  state.back = {view:state.active,control:document.activeElement,node:$('contenuto').firstElementChild};
+  if (state.active !== 'pages' || !state.back) {
+    state.back = {view:state.active,control:document.activeElement,node:$('contenuto').firstElementChild};
+  }
   state.active = 'pages';
   renderTab(url);
   $('contenuto').scrollIntoView({block:'start'});
@@ -567,17 +607,10 @@ function issueView(report) {
   }
   const toolbar = el('div','filtri');
   const list = el('ul','elenco');
-  const newByCode = new Map();
   const delta = state.data.delta;
-  if (delta && !delta.incomplete) {
-    for (const item of delta.added) {
-      if (!newByCode.has(item.code)) newByCode.set(item.code,[]);
-      newByCode.get(item.code).push(item);
-    }
-  }
+  const added = delta && !delta.incomplete ? delta.addedGroups : [];
   for (const [value,label] of [['Tutti','Tutti'], ['Alta','Alta'], ['Verifica','Da verificare'], ['Bassa','Bassa'], ['Nuovi','Nuovi']]) {
-    const subset = value === 'Nuovi' ? report.issues.filter(group => newByCode.has(group.code))
-      .map(group => ({...group,items:newByCode.get(group.code)})) :
+    const subset = value === 'Nuovi' ? added :
       report.issues.filter(group => value === 'Tutti' || group.priority === value);
     if (!subset.length) continue;
     const filter = button(label,'filtri__voce', () => {
@@ -626,6 +659,7 @@ function pageDetails(page, expand) {
   function fill() {
     if (info.childElementCount) return;
     add('Indirizzo',page.url);
+    info.append(el('dt','','Percorso interno'),pathsPanel.describe(page));
     add('Origine',({start:'Pagina iniziale', link:'Link interno',map:'Sitemap',canonical:'Canonical',redirect:'Reindirizzamento',wordpress:'Elenco WordPress'})[page.via]);
     add('Sitemap',page.sitemap || (page.inMap ? 'Sì' : 'Non rilevata'));
     if (page.inWordPress) add('Elenco WordPress','Presente');
@@ -699,12 +733,18 @@ function pagesView(report, focusUrl) {
     ['Elenco WordPress',p => p.inWordPress],['Senza link in ingresso',p => !p.home && !p.sources.length]
   ];
   const delta = state.data.delta;
-  if (delta && !delta.incomplete && delta.added.length) {
-    const urls = new Set(delta.added.map(item => item.url));
+  if (delta && !delta.incomplete && delta.addedGroups.length) {
+    const urls = new Set();
+    for (const group of delta.addedGroups) for (const {url} of group.items) urls.add(url);
     filters.push(['Con nuovi riscontri',p => urls.has(p.url)]);
+  }
+  if (delta?.variations.length) {
+    const changed = new Set(delta.variations.map(row => row.url));
+    filters.push(['Con variazioni',p => changed.has(p.url)]);
   }
   filters.forEach(([name],index) => select.add(new Option(name,String(index))));
   toolbar.append(search,select);
+  const distance = pathsPanel.controls(report,change);
   const list = el('ul','elenco');
   const status = el('p','testo');
   status.setAttribute('role','status');
@@ -733,16 +773,18 @@ function pagesView(report, focusUrl) {
     offset = 0;
     const words = terms(input.value);
     const filter = filters[select.selectedIndex][1];
-    matches = !words.length && !select.selectedIndex ? report.pages :
+    const found = !words.length && !select.selectedIndex ? report.pages :
       report.pages.filter(page => filter(page) && words.every(word => searchable(page).includes(word)));
+    matches = distance.select(found);
     draw();
   }
   input.addEventListener('input',change);
   select.addEventListener('change',change);
-  if (focusUrl) matches = [state.pageByUrl.get(focusUrl)].filter(Boolean);
+  matches = distance.select(focusUrl ? [state.pageByUrl.get(focusUrl)].filter(Boolean) : report.pages);
   if (focusUrl && state.back) {
     const back = state.back;
-    const label = back.view === 'history' ? '← Torna al confronto' : '← Torna all’intervento';
+    const label = back.view === 'history' ? '← Torna al confronto' :
+      back.view === 'pages' ? '← Torna all’elenco' : '← Torna all’intervento';
     section.append(button(label,'testuale pagine__ritorno', () => {
       state.active = back.view;
       state.back = null;
@@ -752,7 +794,7 @@ function pagesView(report, focusUrl) {
       back.control?.focus({preventScroll:true});
     }));
   }
-  section.append(toolbar,status,list,nav);
+  section.append(toolbar,distance.panel,status,list,nav);
   draw();
   return section;
 }
@@ -778,6 +820,9 @@ function historyView(data) {
   const {history, report, delta} = data;
   const area = el('section','storico');
   area.setAttribute('aria-label','Scansioni salvate sul computer');
+  const example = report.site === state.sample && report.id === history[0].id && !report.simulated;
+  if (history.length > 1) area.append(historyPanel.selectors(data));
+  if (delta) area.append(historyPanel.changes(data));
   const list = el('ul','elenco');
   const maximum = history.reduce((max, run) => Math.max(max,run.totals.discovered), 1);
   if (history.length > 1) {
@@ -810,30 +855,43 @@ function historyView(data) {
     list.append(item);
   }
   appendRuns();
-  while (visible < history.length && history.findIndex(run => run.id === report.id) >= visible) appendRuns();
+  const selected = history.findIndex(run => run.id === report.id);
+  while (visible < history.length && selected >= visible) appendRuns();
   area.append(list,moreRuns);
-  area.append(el('h2','storico__titolo','Rispetto alla scansione precedente'));
+  const title = el('h2','storico__titolo',example && !delta ? 'Confronta due scansioni' : 'Riscontri a confronto');
+  title.id = 'esiti-confronto';
+  title.tabIndex = -1;
+  area.append(title);
+  if (example) area.append(historyPanel.example());
   if (!delta) {
+    if (example) return area;
     area.append(el('p','testo','Questo è il primo rapporto per il sito. Il confronto sarà disponibile dalla seconda scansione.'));
     return area;
   }
   area.append(el('p','testo',number(delta.unchanged) + ' riscontri ancora presenti. Il confronto considera ciascuna coppia di controllo e URL.'));
-  if (delta.incomplete) area.append(el('p','testo','Almeno una delle due scansioni è parziale. Le assenze senza riscontro restano da verificare.'));
-  const groups = [['Nuovi',delta.added],['Risolti',delta.resolved]];
+  if (delta.incomplete) area.append(el('p','testo','Confronto parziale. Le assenze senza riscontro restano da verificare.'));
+  function* newRows() {
+    for (const {title,items} of delta.addedGroups) {
+      for (const {url} of items) yield {title,url};
+    }
+  }
+  const total = delta.addedGroups.reduce((count,group) => count + group.items.length,0);
+  const groups = [['Nuovi',newRows(),total],['Risolti',delta.resolved]];
   if (delta.removedLinks.length) groups.push(['Link non più presenti',delta.removedLinks]);
   groups.push(['Da riconfermare',delta.unknown]);
-  for (const [label, rows] of groups) {
+  for (const [label,items,count = items.length] of groups) {
+    const rows = items[Symbol.iterator]();
     const detail = el('details','storico__gruppo');
-    const summary = el('summary','',label + ' · ' + number(rows.length));
+    const summary = el('summary','',label + ' · ' + number(count));
     summary.append(icon('down',17));
     detail.append(summary);
     const entries = el('div');
     let position = 0;
     const more = button('Altri riscontri','testuale',append);
     function append() {
-      const end = Math.min(position + 30, rows.length);
+      const end = Math.min(position + 30, count);
       for (; position < end; position++) {
-        const row = rows[position];
+        const row = rows.next().value;
         const line = el('div','storico__voce');
         const ref = url => state.pageByUrl.has(url) ? button(relative(url),'prova__url',() => showPage(url)) :
           el('code','',relative(url));
@@ -844,9 +902,9 @@ function historyView(data) {
         } else line.append(el('p','',row.title),ref(row.url));
         entries.append(line);
       }
-      more.hidden = position >= rows.length;
+      more.hidden = position >= count;
     }
-    if (!rows.length) entries.append(el('p','testo','Nessun riscontro in questo gruppo.'));
+    if (!count) entries.append(el('p','testo','Nessun riscontro in questo gruppo.'));
     append();
     detail.append(entries,more);
     area.append(detail);
@@ -890,10 +948,14 @@ function render() {
   }
   const info = [stamp(report.finished)];
   if (report.duration >= 1000) info.push(duration(report.duration));
-  if (report.site === state.sample) info.unshift('Esempio locale');
+  if (report.site === state.sample) info.unshift(report.simulated ? 'Esempio con correzioni' : 'Esempio locale');
   if (report.partial) info.push('Scansione parziale');
   if (report.resumed) info.push('Ripresa dopo ' + number(report.resumed) + ' URL');
   if (report.id !== history[0].id) info.push('Rapporto precedente');
+  const reference = history.findIndex(run => run.id === state.data.ticket.against);
+  if (reference > 0 && history[reference-1].id !== report.id) {
+    info.push('Confronto con la scansione ' + number(history.length-reference) + ' del ' + stamp(history[reference].finished));
+  }
   $('data').textContent = info.join(' · ');
   $('n-interventi').textContent = number(report.issues.length);
   $('n-pagine').textContent = number(report.pages.length);
@@ -919,7 +981,8 @@ function progress(data,paused = false) {
   $('stato').hidden = false;
   $('pausa').hidden = paused;
   $('riprendi').hidden = !paused || data.invalid;
-  const title = data.invalid ? 'Pausa non leggibile' : paused ? 'Scansione in pausa' : names[data.phase];
+  const pausedTitle = data.recovery ? 'Scansione recuperata' : 'Scansione in pausa';
+  const title = data.invalid ? 'Pausa non leggibile' : paused ? pausedTitle : names[data.phase];
   if ($('fase').textContent !== title + position) $('fase').textContent = title + position;
   const stats = [];
   if (data.found) stats.push(number(data.done) + ' di ' + number(data.found) + ' URL trovati');
@@ -1011,7 +1074,10 @@ function events(type, data) {
     state.latest = data.latest;
     const saved = data.latest.find(entry => entry.id === data.id);
     if (saved) state.completed.push(saved);
-    if (liveView.site && (state.site === data.site || state.queue.length <= 1)) void choose(data.site, data.id, 'issues',true);
+    if (liveView.site && (state.site === data.site || state.queue.length <= 1)) {
+      void choose(data.site,data.id,data.simulated ? 'history' : 'issues',true,undefined,
+        data.simulated ? 'rapporto-aperto' : undefined);
+    }
     else renderSites();
   } else if (type === 'advice' && state.data?.report?.id === data.id) {
     state.data.report.advice = data.advice;
@@ -1038,18 +1104,19 @@ function events(type, data) {
   if ($('attivita').open && type !== 'progress') activity();
 }
 
-async function start(event) {
+async function start(event, simulate = false) {
   event.preventDefault();
+  if (simulate && (state.multiple || state.site !== state.sample)) return;
   if (state.busy || state.paused || wpChecks.busy || state.multiple && !state.selected.size) return;
   $('ferma').disabled = $('pausa').disabled = false;
-  const sites = state.multiple ? [...state.selected] : [$('url').value];
+  const sites = simulate ? [state.sample] : state.multiple ? [...state.selected] : [$('url').value];
   message('');
   state.queue = sites;
   state.completed = [];
   $('riepilogo').hidden = true;
   state.busy = true;
   controls();
-  const result = await window.seo.start({sites, limit:Number($('limite').value),useModel:$('modello').checked,wordpress:$('wordpress').checked});
+  const result = await window.seo.start({sites,simulate, limit:Number($('limite').value),useModel:$('modello').checked,wordpress:$('wordpress').checked});
   if (result.error) {
     state.busy = false;
     state.queue = [];
@@ -1079,7 +1146,7 @@ function options() {
 
 async function init() {
   document.querySelectorAll('[data-icon]').forEach(item => item.append(icon(item.dataset.icon)));
-  const initial = await window.seo.initial();
+  const [initial] = await Promise.all([window.seo.initial(),pathsPanel.init()]);
   state.latest = initial.latest;
   state.sample = initial.sample;
   state.model = initial.model;

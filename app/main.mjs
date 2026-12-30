@@ -7,7 +7,7 @@ import { Archive } from '../motore/archivio.mjs';
 import { assets } from '../carta/risorse.mjs';
 import { catalog } from '../fonti/mainwp.mjs';
 import { available, modelName } from '../fonti/modello.mjs';
-import { Service, asCsv } from './servizio.mjs';
+import { Service } from './servizio.mjs';
 import { configuration, models } from './modelli.mjs';
 import { administration, deviceFor, exchange, prepareChange, siteFor } from '../fonti/wordpress.mjs';
 
@@ -30,6 +30,9 @@ function registerFiles() {
   const files = new Map([
     ['index.html', ['text/html; charset=utf-8',join(folder, 'index.html')]],
     ['stile.css', ['text/css; charset=utf-8',join(folder, 'stile.css')]],
+    ['percorsi.js', ['text/javascript; charset=utf-8',join(folder, 'percorsi.js')]],
+    ['percorsi.mjs', ['text/javascript; charset=utf-8',join(folder, '../motore/percorsi.mjs')]],
+    ['storico.js', ['text/javascript; charset=utf-8',join(folder, 'storico.js')]],
     ['vista.js', ['text/javascript; charset=utf-8',join(folder, 'vista.js')]],
     ['diretta.js', ['text/javascript; charset=utf-8',join(folder, 'diretta.js')]],
     ['verifiche.js', ['text/javascript; charset=utf-8',join(folder, 'verifiche.js')]],
@@ -71,9 +74,16 @@ function handlers() {
     if (!loadingSites) loadingSites = catalog(join(root,'mainwp-linux')).finally(() => { loadingSites = null; });
     return loadingSites;
   });
-  handle('view', (site, id) => {
+  handle('view', (site, id, known, against) => {
     if (typeof site !== 'string' || site.length > 2050) throw new Error('Sito non valido.');
-    return service.presentation(site, id && idOf(id));
+    if (known != null && (typeof known !== 'object' || Array.isArray(known) || known.site !== site ||
+        typeof known.revision !== 'string' || !/^\d{1,20}\/\d{1,20}$/.test(known.revision) ||
+        typeof known.stopped !== 'boolean' || !idOf(known.id) || (known.against !== null && !idOf(known.against)))) {
+      throw new Error('Riferimento al rapporto non valido.');
+    }
+    return service.presentation(site, id == null ? undefined : idOf(id),{
+      compact:true,known,against:against === undefined ? undefined : idOf(against)
+    });
   });
   handle('start', request => {
     try { return {sites:service.start(request)}; }
@@ -147,17 +157,25 @@ function handlers() {
     }
   });
   handle('cancel-verification', id => service.cancelVerification(idOf(id)));
-  handle('export', async id => {
-    const report = service.archive.read(idOf(id));
-    if (!report) return {error:'Rapporto non disponibile.'};
-    const name = 'histeon-seo-' + new URL(report.site).hostname + '-' + report.finished.slice(0,10) + '.csv';
-    const result = await dialog.showSaveDialog(window, {title:'Esporta interventi', defaultPath:name, filters:[{name:'CSV', extensions:['csv']}]});
-    if (result.canceled) return {};
+  handle('export', async (id,filter) => {
+    let source;
+    const comparison = filter !== undefined;
     try {
-      await writeFile(result.filePath, asCsv(report), {mode:0o600, flag:'wx'});
+      if (comparison) idOf(filter?.against);
+      source = service.exportData(idOf(id),filter);
+    } catch {
+      return {error:comparison ? 'Riapri il confronto e controlla i filtri prima di esportare.' : 'Rapporto non disponibile.'};
+    }
+    const prefix = comparison ? 'histeon-seo-variazioni-' : 'histeon-seo-';
+    const name = prefix + new URL(source.site).hostname + '-' + source.finished.slice(0,10) + '.csv';
+    const title = comparison ? 'Esporta variazioni' : 'Esporta interventi';
+    try {
+      const result = await dialog.showSaveDialog(window, {title, defaultPath:name, filters:[{name:'CSV', extensions:['csv']}]});
+      if (result.canceled) return {};
+      await writeFile(result.filePath, source.content, {mode:0o600, flag:'wx'});
       return {saved:true};
     } catch (error) {
-      return {error:error.code === 'EEXIST' ? 'Scegli un nome di file libero.' : 'Impossibile salvare il file.'};
+      return {error:error.code === 'EEXIST' ? 'Scegli un nome di file libero.' : 'Salvataggio non completato. Controlla il file e lo spazio disponibile.'};
     }
   });
 }

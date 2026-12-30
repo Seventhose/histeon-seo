@@ -231,17 +231,23 @@ async function adminWindow({app,site,rpc,root,errors,axe}) {
     await Promise.all([panel.waitForNavigation({waitUntil:'domcontentloaded'}),panel.getByRole('button',{name,exact:true}).click()]);
     assert.equal(posted,step);
   }
+  async function snapshot(name) {
+    if (!process.env.FOTO) return;
+    await panel.evaluate(() => document.fonts.ready);
+    // Applica la copertura al testo per la sola cattura. Il suo rettangolo
+    // può cambiare se l'impronta va a capo o la pagina scorre durante lo scatto.
+    await panel.screenshot({path:join(root,name+'.png'),fullPage:true,
+      style:'.hseo__impronta { color: transparent !important; text-shadow: none !important; background: #e7e3db !important; }'});
+  }
   async function inspect(name) {
     assert.ok(await panel.locator('.hseo').evaluate(node => getComputedStyle(node).getPropertyValue('--xb-filo').trim() === '#c0dc50'));
     await panel.evaluate(axe);
     await assess(panel,'Pannello WordPress · ' + name);
-    if (process.env.FOTO) await panel.screenshot({path:join(root,name+'.png'),fullPage:true,maskColor:'#e7e3db',
-      mask:[panel.locator('.hseo__impronta:visible')]});
+    await snapshot(name);
     await panel.setViewportSize({width:390,height:780});
     assert.ok(await panel.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await assess(panel,'Pannello WordPress stretto');
-    if (process.env.FOTO) await panel.screenshot({path:join(root,name+'-stretto.png'),fullPage:true,maskColor:'#e7e3db',
-      mask:[panel.locator('.hseo__impronta:visible')]});
+    await snapshot(name+'-stretto');
     await panel.setViewportSize({width:1140,height:910});
   }
   return {panel,path,submit,inspect};
@@ -388,6 +394,28 @@ async function windowTest({site,rpc,root,start}) {
     assert.ok((await target('.storico').textContent()).includes('Risolti · 1'));
     await wp.panel.locator('[data-filtro="applicate"]').click();
     assert.equal(await wp.panel.locator('.hseo__proposta:visible').count(),1);
+    await wp.submit('Annulla modifica','annulla');
+    assert.equal((await rpc({op:'dati'})).head,'');
+    // Il valore precedente torna in pagina solo dopo la conferma nel pannello.
+    await click('#analizza');
+    await page.waitForFunction(() => document.getElementById('n-scansioni').textContent === '5');
+    await click('[data-view="history"]');
+    await page.getByRole('button',{name:'Proponi la descrizione precedente',exact:true}).click();
+    await target('#wp-valore:visible').waitFor();
+    assert.equal(await target('#wp-valore').inputValue(),'Come recuperare un percorso eliminato dalla guida.');
+    assert.equal(await target('#wp-prima').textContent(),'Assente');
+    assert.equal(await target('#wp-connessione').evaluate(details => details.open),false);
+    await assess(page,'Proposta dallo storico');
+    if (process.env.FOTO) await page.screenshot({path:join(root,'valore-precedente.png')});
+    await click('#wp-invia');
+    await page.waitForFunction(() => document.getElementById('wp-esito').textContent.includes('Proposta ricevuta'));
+    await click('#wp-chiudi');
+    assert.equal((await rpc({op:'dati'})).head,'');
+    await wp.panel.goto(dest);
+    await wp.submit('Applica correzione','applica');
+    await checkPublished('match',5);
+    assert.match((await rpc({op:'dati'})).head,/Come recuperare un percorso eliminato/);
+    await wp.panel.locator('[data-filtro="applicate"]').click();
     await wp.submit('Annulla modifica','annulla');
     assert.equal((await rpc({op:'dati'})).head,'');
     await wp.submit('Scollega','scollega');
