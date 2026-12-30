@@ -11,6 +11,21 @@ const root = fileURLToPath(new URL('../',import.meta.url));
 const json = async name => JSON.parse(await readFile(join(root,name),'utf8'));
 const run = promisify(execFile);
 
+test('la schermata del rapporto usa solo dati grafici e il manuale la collega',async () => {
+  const png = await readFile(join(root,'docs/rapporto.png'));
+  assert.equal(png.toString('hex',0,8),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),1440);
+  assert.equal(png.readUInt32BE(20),1010);
+  let end = 8;
+  for (;end<png.length;) {
+    const type = png.toString('ascii',end+4,end+8);
+    assert.ok(['IHDR','IDAT','sRGB','pHYs','IEND'].includes(type),type);
+    end += 12+png.readUInt32BE(end);
+  }
+  assert.equal(end,png.length);
+  assert.ok((await readFile(join(root,'README.md'),'utf8')).includes('](docs/rapporto.png)'));
+});
+
 test('nessun modulo o carattere della suite richiede una cartella di lavoro esterna',async () => {
   for (const [,file] of assets) assert.ok((await realpath(file)).startsWith(root));
   const pkg = await json('package.json');

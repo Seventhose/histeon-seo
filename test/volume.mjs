@@ -18,6 +18,7 @@ db.close();
 const env = {HOME:homedir(), PATH:process.env.PATH, LANG:'it_IT.UTF-8', DISPLAY:process.env.DISPLAY, XAUTHORITY:process.env.XAUTHORITY,
   TMPDIR:root,XDG_DATA_HOME:share,XDG_CONFIG_HOME:join(root,'config'),XDG_CACHE_HOME:join(root,'cache')};
 const image = process.env.HSEO_APPIMAGE;
+const started = performance.now();
 const app = await _electron.launch({executablePath:image || join(modules,'electron/dist/electron'),
   args:['--ozone-platform=x11',...image ? [] : [process.cwd()]],env,timeout:30000});
 const page = await app.firstWindow({timeout:20000});
@@ -42,6 +43,23 @@ async function checkAccess() {
 try {
   await group.waitFor();
   assert.equal((await target('#n-pagine').textContent()).replace(/\D/g,''),'20000');
+  if (process.env.HSEO_MISURE) {
+    const first = Math.round(performance.now()-started);
+    const samples = [];
+    for (let n=0;n<5;n++) {
+      samples.push(await page.evaluate(async () => {
+        const old = document.getElementById('rilievo-description');
+        const start = performance.now();
+        document.querySelector('.catalogo__sito[aria-current="true"]').click();
+        while (old.isConnected && performance.now()-start < 12000) {
+          await new Promise(done => requestAnimationFrame(done));
+        }
+        if (old.isConnected || !document.getElementById('rilievo-description')) throw Error('Rapporto non riaperto.');
+        return Math.round(performance.now()-start);
+      }));
+    }
+    console.log(JSON.stringify({avvio:first,riaperture:samples,mediana:[...samples].sort((a,b)=>a-b)[2]}));
+  }
   await page.evaluate(await readFile(join(modules,'axe-core/axe.min.js'),'utf8'));
   await group.locator('summary').click();
   await input.waitFor();

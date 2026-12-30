@@ -16,8 +16,33 @@ const wpPanel = (() => {
   function enable(enabled) {
     busy = !enabled;
     for (const id of ['invia','collega','verifica','apri','modello']) node(id).disabled = !enabled;
-    if (active?.sent) node('modello').disabled = true;
-    if (active?.sent) node('invia').disabled = true;
+    if (active?.sent || active?.blocked) {
+      node('modello').disabled = true;
+      node('invia').disabled = true;
+    }
+  }
+
+  function destination(data,checked) {
+    const hint = node('gestore');
+    hint.hidden = false;
+    const field = active.change?.field;
+    active.provider = data.provider;
+    active.blocked = false;
+    if (!Object.hasOwn(data,'provider')) {
+      hint.textContent = checked ? 'Aggiorna il plugin per leggere il gestore SEO dalla suite.' :
+        'Verifica il collegamento per sapere chi gestisce titolo e descrizione.';
+      return;
+    }
+    active.blocked = !!field && field !== 'link' && !data.fields.includes(field);
+    if (!data.provider) {
+      hint.textContent = 'Campi SEO sospesi. Controlla la scheda Gestore SEO in WordPress.';
+      return;
+    }
+    const name = data.provider === 'Histeon SEO' ? 'Histeon SEO autonomo' : data.provider;
+    const fields = data.fields.map(key => key === 'title' ? 'titolo' : 'descrizione');
+    hint.textContent = (checked ? 'Gestore SEO · ' : 'Ultima verifica · ') + name +
+      ' · ' + (fields.join(' e ') || 'campi disattivati') +
+      (active.blocked ? '. Abilita il campo in WordPress e verifica di nuovo.' : '');
   }
 
   function candidates() {
@@ -69,7 +94,7 @@ const wpPanel = (() => {
     active = {report,change,sent:false};
     node('titolo').textContent = 'Collega WordPress';
     node('sito').textContent = report.site;
-    for (const id of ['correzione','connessione','comandi']) node(id).hidden = true;
+    for (const id of ['correzione','connessione','comandi','gestore']) node(id).hidden = true;
     enable(false);
     status('Controllo del sito…');
     dialog.showModal();
@@ -78,6 +103,7 @@ const wpPanel = (() => {
       if (current !== generation) return;
       if (data.error) return status(data.error,true);
       active.site = data.site;
+      destination(data,false);
       node('sito').textContent = data.site;
       node('impronta').textContent = data.fingerprint;
       node('codice').value = data.code;
@@ -107,6 +133,7 @@ const wpPanel = (() => {
         catch { return status('Controlla l’indirizzo.',true); }
       }
       input = {field:change.field,url:node('pagina').value,old:change.page.url,after};
+      if (change.field !== 'link' && active.provider) input.provider = active.provider;
     }
     enable(false);
     status('Operazione in corso…');
@@ -117,9 +144,11 @@ const wpPanel = (() => {
         if (data.error.includes('non collegato')) node('connessione').open = true;
         status(data.error,true);
       } else if (command === 'stato') {
+        destination(data,true);
         status('Collegato · In attesa ' + data.pending + ' · Applicate ' + data.applied);
         node('connessione').open = false;
       } else if (command === 'invia') {
+        destination(data,true);
         active.sent = true;
         node('invia').textContent = 'Proposta inviata';
         node('pagina').disabled = true;

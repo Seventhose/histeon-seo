@@ -85,10 +85,40 @@ final class Ponte {
         try {
             wp_cache_delete('hseo_coda','options');
             wp_cache_delete('hseo_chiave','options');
+            wp_cache_delete('hseo_gestore','options');
             return $work();
         } finally {
             $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)',$name));
         }
+    }
+
+    public static function canApply(array $record): bool {
+        if (($record['origin'] ?? '') === 'local') return current_user_can('manage_options');
+        $code = (string)get_option('hseo_chiave','');
+        return $code !== '' && hash_equals($record['device'],hash('sha256',$code));
+    }
+
+    // Il chiamante ha già ottenuto il blocco e verificato la firma o il modulo.
+    public static function enqueue(array $records,bool $local = false): void {
+        $queue = self::queue();
+        $active = 0;
+        foreach ($queue as $key=>$row) {
+            if ($row['state'] === 'pending') $active++;
+            if (in_array($row['state'],['reverted','discarded'],true) && $row['updated'] < time()-30*DAY_IN_SECONDS) unset($queue[$key]);
+        }
+        if ($active+count($records) > 50 || count($queue)+count($records) > 500) throw new \DomainException('hseo_busy');
+        foreach ($records as $id=>$record) {
+            if (isset($queue[$id])) throw new \DomainException('hseo_same');
+            foreach ($queue as $existing) {
+                if ($existing['state'] === 'pending' && $existing['post'] === $record['post'] &&
+                    $existing['field'] === $record['field'] && $existing['provider'] === $record['provider'] &&
+                    $existing['old'] === $record['old'] && $existing['after'] === $record['after']) throw new \DomainException('hseo_same');
+            }
+            $queue[$id] = ['state'=>'pending','created'=>time(),'updated'=>time(),
+                'origin'=>$local ? 'local' : 'device',
+                'device'=>$local ? '' : hash('sha256',(string)get_option('hseo_chiave'))] + $record;
+        }
+        self::save($queue);
     }
 
     public static function receive(\WP_REST_Request $request) {
@@ -105,27 +135,13 @@ final class Ponte {
                     if (isset($queue[$id])) {
                         return ['id'=>$id, 'state'=>$queue[$id]['state']];
                     }
-                    $active = 0;
-                    foreach ($queue as $key => $row) {
-                        if ($row['state'] === 'pending') $active++;
-                        if (in_array($row['state'],['reverted','discarded'],true) && $row['updated'] < time() - 30 * DAY_IN_SECONDS) unset($queue[$key]);
-                    }
-                    if ($active >= 50 || count($queue) >= 500) throw new \DomainException('hseo_busy');
                     if (!is_array($data['change'] ?? null)) throw new \DomainException('hseo_value');
-                    $record = Correzioni::prepare($data['change']);
-                    foreach ($queue as $existing) {
-                        if ($existing['state'] === 'pending' && $existing['post'] === $record['post'] &&
-                            $existing['field'] === $record['field'] && $existing['old'] === $record['old'] &&
-                            $existing['after'] === $record['after']) throw new \DomainException('hseo_same');
-                    }
-                    $queue[$id] = $record + ['state'=>'pending','created'=>time(),'updated'=>time(),
-                        'device'=>hash('sha256',(string)get_option('hseo_chiave'))];
-                    self::save($queue);
+                    self::enqueue([$id=>Correzioni::prepare($data['change'])]);
                     return ['id'=>$id,'state'=>'pending'];
                 });
             }
             $counts = array_count_values(array_column(self::queue(),'state'));
-            $out = new \WP_REST_Response($info + [
+            $out = new \WP_REST_Response($info + Gestori::info() + [
                 'v'=>1,'connected'=>true,'site'=>home_url('/'),
                 'pending'=>$counts['pending'] ?? 0,'applied'=>$counts['applied'] ?? 0,
             ]);

@@ -57,6 +57,20 @@ export function administration(site,code = '') {
   return admin.href;
 }
 
+const providers = ['Histeon SEO','Slim SEO','Rank Math','Yoast SEO'];
+
+export function providerInfo(data) {
+  // Il ponte 0.1 non dichiarava il gestore. Non inferirlo leggendo il sito.
+  if (!Object.hasOwn(data,'provider') && !Object.hasOwn(data,'fields')) return {};
+  const {provider,fields} = data;
+  if ((!providers.includes(provider) && provider !== '') || !Array.isArray(fields) ||
+      fields.length > 2 || new Set(fields).size !== fields.length || (!provider && fields.length) ||
+      !fields.every(field => field === 'title' || field === 'description')) {
+    throw new Error('Il gestore SEO dichiarato da WordPress non è riconosciuto.');
+  }
+  return {provider,fields};
+}
+
 export function prepareChange(report,input) {
   const site = siteFor(report);
   const field = input?.field;
@@ -78,10 +92,16 @@ export function prepareChange(report,input) {
     return {field,url,old,after,observed:''};
   }
   if (!['title','description'].includes(field)) throw new Error('Campo non gestito.');
-  if (!after || after === source[field] || /[<>\p{Cc}\p{Cf}]/u.test(after) || [...after].length > (field === 'title' ? 200 : 500)) {
-    throw new Error('Inserisci un nuovo testo semplice, senza codice o ritorni a capo.');
+  if (!after || after === source[field] || /[<>\p{Cc}\p{Cf}]|%[a-z0-9_:-]+%|\[[^\]]+\]|\{\{|\}\}/iu.test(after) ||
+      [...after].length > (field === 'title' ? 200 : 500)) {
+    throw new Error('Inserisci un nuovo testo semplice, senza codice, variabili o ritorni a capo.');
   }
-  return {field,url,after,observed:(source[field] || '').slice(0,800),old:''};
+  const change = {field,url,after,observed:(source[field] || '').slice(0,800),old:''};
+  if (Object.hasOwn(input,'provider')) {
+    if (!providers.includes(input.provider)) throw new Error('Verifica il gestore SEO in WordPress.');
+    change.provider = input.provider;
+  }
+  return change;
 }
 
 export function makePacket(device,site,action,change = null,now = Date.now()) {
@@ -93,8 +113,8 @@ export function makePacket(device,site,action,change = null,now = Date.now()) {
 const descriptions = {
   hseo_auth:'Computer non collegato. Verifica il codice in WordPress e l’orologio del PC.',
   hseo_page:'WordPress non ha trovato una pagina pubblicata e modificabile a questo indirizzo.',
-  hseo_link:'Il link non è nel testo standard della pagina. Controlla il menu, il modello o il builder.',
-  hseo_provider:'Descrizione già gestita dal tema oppure plugin SEO in conflitto o non supportato. Controlla il pannello del sito.',
+  hseo_link:'Controlla il menu o il modello. Per un blocco Etch o Histeon modifica il link nel builder.',
+  hseo_provider:'Gestore o campo non disponibile, oppure descrizione già pubblicata dal tema. Controlla Gestore SEO in WordPress e verifica di nuovo il collegamento.',
   hseo_save:'WordPress non ha confermato il salvataggio. Verifica le proposte nel pannello del sito.',
   hseo_value:'WordPress non può accettare questo valore. Controlla il testo e l’indirizzo.',
   hseo_busy:'Ci sono troppe proposte in attesa oppure WordPress sta già salvando. Riprova dal pannello.',
@@ -131,6 +151,6 @@ export async function exchange(device,site,action,change = null) {
       (action === 'proponi' && (!/^[a-f0-9-]{36}$/.test(data.id) || data.state !== 'pending'))) {
     throw new Error('La risposta del connettore non corrisponde al sito e all’operazione scelti.');
   }
-  return {connected:true,pending:data.pending,applied:data.applied,id:action === 'proponi' ? data.id : '',
+  return {...providerInfo(data),connected:true,pending:data.pending,applied:data.applied,id:action === 'proponi' ? data.id : '',
     state:action === 'proponi' ? 'pending' : 'connected'};
 }

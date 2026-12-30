@@ -1,10 +1,10 @@
 # Histeon SEO
 
-Scegli un sito, avvia la scansione e apri il primo intervento. Per ogni problema trovi le pagine coinvolte, il riscontro tecnico, cosa cambiare e come verificarlo. La versione desktop 0.3.1 è una prova locale per Linux x86_64. È compatibile con il plugin WordPress 0.1.1.
+Scegli un sito, avvia la scansione e apri il primo intervento. Per ogni problema trovi le pagine coinvolte, il riscontro tecnico, cosa cambiare e come verificarlo. La versione desktop 0.4.0 è una prova locale per Linux x86_64. È compatibile con il plugin WordPress 0.2.0.
 
 ## Primo giro senza toccare i siti
 
-1. Apri **Histeon-SEO-0.3.1-prova-x86_64.AppImage**. Tieni il file **histeon-seo-connector.mjs** nella stessa cartella. Il sito di prova `officina.test` è già pronto. Funziona offline.
+1. Apri **Histeon-SEO-0.4.0-prova-x86_64.AppImage**. Tieni il file **histeon-seo-connector.mjs** nella stessa cartella. Il sito di prova `officina.test` è già pronto. Funziona offline.
 2. In **Interventi** scegli **Alta**. Apri **Ripara i collegamenti interrotti** per vedere il vecchio link, la pagina di origine e il testo cliccabile.
 3. Premi l’indirizzo per vedere i dettagli in **Pagine**. Da qui puoi cercare per percorso o titolo, filtrare per esito e tornare alla prova.
 4. Scegli **Suggerisci priorità** per provare il modello. Puoi usare il rapporto e fermare il calcolo mentre lavora.
@@ -57,6 +57,27 @@ Usa prima una copia di prova con un backup ripristinabile. I requisiti del plugi
 
 Sono ammessi un computer per sito e più siti sullo stesso computer. La suite non richiede la password di WordPress. **Scollega** revoca l’accesso e blocca le proposte del vecchio computer. Le modifiche già applicate restano annullabili dal pannello.
 
+## Scegli il gestore SEO
+
+In **Strumenti → Histeon SEO → Gestore SEO** lascia **Automatico** per usare il solo plugin compatibile attivo. Senza gestori rilevati interviene Histeon SEO. Per vincolare il sito a una destinazione selezionala e scegli **Salva scelta**. La scelta fissa sospende le modifiche quando il gestore cambia. La suite mostra la destinazione e i campi disponibili dopo **Verifica collegamento**.
+
+| Gestore | Dove finiscono le correzioni |
+| --- | --- |
+| Slim SEO | Nei valori di titolo e descrizione della pagina. Il plugin conserva le altre opzioni, comprese le modifiche successive ai campi social. Controlla che i due campi siano attivi. |
+| Rank Math | Nel titolo e nella descrizione SEO della pagina. Completa la configurazione iniziale di Rank Math, anche in modalità gratuita senza account. |
+| Yoast SEO | Nei campi della pagina che Yoast usa per il proprio indice. Controlla il risultato con una nuova lettura dopo il salvataggio. |
+| Histeon SEO autonomo | In due campi dedicati della pagina. Il tema deve usare il titolo di WordPress e richiamare `wp_head()`. Se disattivi Histeon SEO, il tema torna ai propri valori. |
+
+Se più gestori riconosciuti sono attivi, le correzioni ai metadati restano sospese. La scelta non attiva, disattiva o trasferisce dati di altre estensioni. Per annullare una modifica deve essere ancora disponibile il gestore che l’ha ricevuta.
+
+### Lavora direttamente da WordPress
+
+In **Pagine** o **Articoli** usa **Histeon SEO** sotto il titolo di un contenuto pubblicato. Scrivi il titolo SEO, la descrizione o entrambi e premi **Prepara confronto**. Un campo vuoto viene ignorato. Approva o scarta le singole proposte. Servono i permessi di amministrazione e modifica della pagina. Questa funzione è disponibile anche senza un computer collegato.
+
+In questa vista trovi solo le proposte della pagina aperta. Per tornare alla coda del sito scegli **Tutte le correzioni**. Se un altro redattore ha aggiornato i metadati dopo l’apertura del modulo, controlla il nuovo valore prima di ripreparare il confronto.
+
+Il titolo editoriale, il contenuto e i dati di Etch e Histeon restano invariati. Usa testo semplice, senza variabili del plugin. Controlla che il tema non stampi una seconda descrizione. La suite blocca una proposta autonoma se la scansione ne ha già trovata una esterna. Il ripristino di un link nel contenuto standard si ferma se la pagina nel frattempo è passata a un builder riconosciuto.
+
 ## Correggi e verifica
 
 1. Dall’ultimo rapporto scegli **Correggi in WordPress** sotto la prova. Per un link scegli la pagina di origine e una destinazione interna con risposta 200. Per i metadati apri anche **Pagine → Proponi titolo** o **Proponi descrizione**.
@@ -68,7 +89,6 @@ Sono ammessi un computer per sito e più siti sullo stesso computer. La suite no
 
 Il plugin lavora su pagine, articoli e prodotti pubblicati e senza password. Modifica i collegamenti esatti nel contenuto HTML standard, anche nei blocchi supportati. Per menu, template, shortcode o dati dei builder apri l’editor di origine. Una correzione può interessare più occorrenze dello stesso indirizzo nella pagina, il numero è indicato nel confronto.
 
-Titolo e descrizione SEO usano i campi di Rank Math o Yoast SEO. Se non trova un gestore riconosciuto il plugin può usare campi propri e i normali hook del tema. Il titolo editoriale resta invariato. Un conflitto tra gestori o una descrizione già stampata dal tema può bloccare la proposta. Con i campi propri, disattivare Histeon SEO interrompe l’emissione dei metadati.
 
 ## Dati e limiti
 

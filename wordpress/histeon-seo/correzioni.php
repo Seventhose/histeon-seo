@@ -4,27 +4,12 @@ namespace HisteonSeo;
 defined('ABSPATH') || exit;
 
 final class Correzioni {
-    private const FIELDS = [
-        'Rank Math' => ['title'=>'rank_math_title', 'description'=>'rank_math_description'],
-        'Yoast SEO' => ['title'=>'_yoast_wpseo_title', 'description'=>'_yoast_wpseo_metadesc'],
-        'Histeon SEO' => ['title'=>'_hseo_title', 'description'=>'_hseo_description'],
-    ];
-
-    private static function provider(): string {
-        $rank = defined('RANK_MATH_VERSION');
-        $yoast = defined('WPSEO_VERSION');
-        if (($rank && $yoast) || defined('AIOSEO_VERSION') || defined('SEOPRESS_VERSION') || defined('THE_SEO_FRAMEWORK_VERSION')) return '';
-        if ($rank) return 'Rank Math';
-        if ($yoast) return 'Yoast SEO';
-        return 'Histeon SEO';
-    }
-
     private static function native(string $field): string {
-        if (is_admin() || !is_singular() || self::provider() !== 'Histeon SEO') return '';
+        if (is_admin() || !is_singular() || Gestori::provider() !== 'Histeon SEO') return '';
         $post = get_post(get_queried_object_id());
         if (!$post || $post->post_status !== 'publish' || $post->post_password !== '') return '';
-        $value = get_post_meta($post->ID,self::FIELDS['Histeon SEO'][$field],true);
-        return is_string($value) ? $value : '';
+        try { return Gestori::read($post->ID,'Histeon SEO',$field)['value']; }
+        catch (\DomainException $error) { return ''; }
     }
 
     public static function title($current) {
@@ -72,14 +57,19 @@ final class Correzioni {
     }
 
     // Nessuna sostituzione sul testo libero, sugli attributi JSON o nei dati dei builder.
-    private static function links(\WP_Post $post,string $old,string $after): array {
+    private static function editableLinks(\WP_Post $post): void {
         $content = $post->post_content;
-        if (strlen($content) > 1024*1024 || preg_match('~<!--\s*wp:(?:etch|bricks|elementor)/|\[et_pb_~i',$content)) {
+        if (strlen($content) > 1024*1024 || preg_match('~<!--\s*wp:(?:etch|xb|histeon|bricks|elementor)/|\[et_pb_~i',$content)) {
             throw new \DomainException('hseo_link');
         }
-        foreach (['_elementor_data','_bricks_page_content_2','_et_pb_use_builder','_fl_builder_data'] as $name) {
+        foreach (['_xb_page_profile_id','_xb_page_profile_ref','_xb_page_profile_template_ref','_elementor_data','_bricks_page_content_2','_et_pb_use_builder','_fl_builder_data'] as $name) {
             if (get_post_meta($post->ID,$name,true)) throw new \DomainException('hseo_link');
         }
+    }
+
+    private static function links(\WP_Post $post,string $old,string $after): array {
+        self::editableLinks($post);
+        $content = $post->post_content;
         // Per i blocchi dinamici o con href serializzato negli attributi serve l'editor di origine.
         $path = wp_make_link_relative($old);
         $blocks = parse_blocks($content);
@@ -106,11 +96,7 @@ final class Correzioni {
 
     private static function read(\WP_Post $post,array $record): array {
         if ($record['field'] === 'link') return ['exists'=>true,'value'=>$post->post_content];
-        if ($record['provider'] === '' || self::provider() !== $record['provider']) throw new \DomainException('hseo_provider');
-        $name = self::FIELDS[$record['provider']][$record['field']];
-        $values = get_post_meta($post->ID,$name,false);
-        if (count($values) > 1 || ($values && !is_string($values[0]))) throw new \DomainException('hseo_value');
-        return ['exists'=>!empty($values),'value'=>$values[0] ?? ''];
+        return Gestori::read($post->ID,$record['provider'],$record['field']);
     }
 
     private static function digest(array $value): string {
@@ -128,15 +114,19 @@ final class Correzioni {
             throw new \DomainException('hseo_value');
         }
         $record = ['field'=>$field,'post'=>$post->ID,'url'=>$url,'after'=>$after,
-            'provider'=>$field === 'link' ? 'WordPress' : self::provider(),'observed'=>sanitize_text_field($observed)];
+            'provider'=>$field === 'link' ? 'WordPress' : Gestori::provider(),'observed'=>sanitize_text_field($observed)];
+        if ($field !== 'link' && array_key_exists('provider',$change) && $change['provider'] !== $record['provider']) {
+            throw new \DomainException('hseo_provider');
+        }
         $before = self::read($post,$record);
+        if ($record['provider'] === 'Slim SEO' && Gestori::slimWasEmpty($post->ID)) $record['slimEmpty'] = true;
         if ($field === 'link') {
             $old = self::internal($change['old'] ?? '');
             if (self::internal($after) === $old) throw new \DomainException('hseo_same');
             [, $record['count']] = self::links($post,$old,$after);
             $record['old'] = $old;
         } else {
-            if (strlen($after) > 2000 || sanitize_text_field($after) !== $after || preg_match('/[<>\p{Cc}\p{Cf}]|%[a-z_]+%|\[[^\]]+\]/iu',$after) ||
+            if (strlen($after) > 2000 || sanitize_text_field($after) !== $after || preg_match('/[<>\p{Cc}\p{Cf}]|%[a-z0-9_:-]+%|\[[^\]]+\]|\{\{|\}\}/iu',$after) ||
                 preg_match_all('/./us',$after) > ($field === 'title' ? 200 : 500)) throw new \DomainException('hseo_value');
             if ($before['value'] === $after) throw new \DomainException('hseo_same');
             if (strlen($before['value']) > 4000) throw new \DomainException('hseo_value');
@@ -150,21 +140,53 @@ final class Correzioni {
     }
 
 
+    public static function page(int $id): array {
+        if (!$id || !current_user_can('edit_post',$id)) throw new \DomainException('hseo_auth');
+        $url = self::internal(get_permalink($id));
+        $post = self::post($url);
+        if ($post->ID !== $id) throw new \DomainException('hseo_page');
+        $info = Gestori::info();
+        if (!$info['fields']) throw new \DomainException('hseo_provider');
+        $values = [];
+        $version = [$id,$url,$info['provider']];
+        foreach ($info['fields'] as $field) {
+            $current = Gestori::read($id,$info['provider'],$field);
+            $version[$field] = self::digest($current);
+            $values[$field] = $current['value'];
+        }
+        return ['url'=>$url,'provider'=>$info['provider'],'values'=>$values,
+            'snapshot'=>hash('sha256',wp_json_encode($version))];
+    }
+
+    // Il modulo locale rende visibili entrambe le proposte insieme o nessuna.
+    public static function proposals(array $input): array {
+        $raw = $input['page_id'] ?? '';
+        if (!is_string($raw) || !preg_match('/^[1-9]\d{0,17}$/D',$raw)) throw new \DomainException('hseo_page');
+        $page = self::page((int)$raw);
+        if (!is_string($input['snapshot'] ?? null) || !hash_equals($page['snapshot'],$input['snapshot'])) {
+            throw new \DomainException('hseo_stale');
+        }
+        $records = [];
+        foreach (['title','description'] as $field) {
+            if (!array_key_exists($field,$input)) continue;
+            if (!is_string($input[$field])) throw new \DomainException('hseo_value');
+            $after = trim($input[$field]);
+            if ($after === '' || $after === ($page['values'][$field] ?? '')) continue;
+            $records[wp_generate_uuid4()] = self::prepare(['url'=>$page['url'],'field'=>$field,'after'=>$after,
+                'provider'=>$input['provider'] ?? $page['provider']]);
+        }
+        if (!$records) throw new \DomainException('hseo_same');
+        return $records;
+    }
+
     private static function write(\WP_Post $post,array $record,array $value,array $was): void {
         if ($record['field'] === 'link') {
+            self::editableLinks($post);
             if (function_exists('wp_check_post_lock') && wp_check_post_lock($post->ID)) throw new \DomainException('hseo_busy');
             $result = wp_update_post(wp_slash(['ID'=>$post->ID,'post_content'=>$value['value']]),true);
             if (!$result || is_wp_error($result)) throw new \DomainException('hseo_save');
         } else {
-            $name = self::FIELDS[$record['provider']][$record['field']];
-            if (!$value['exists']) {
-                $saved = delete_post_meta($post->ID,$name,$was['value']);
-            } elseif (!$was['exists']) {
-                $saved = add_post_meta($post->ID,$name,wp_slash($value['value']),true);
-            } else {
-                $saved = update_post_meta($post->ID,$name,wp_slash($value['value']),$was['value']);
-            }
-            if (!$saved) throw new \DomainException('hseo_save');
+            Gestori::write($post->ID,$record,$value,$was);
         }
         clean_post_cache($post->ID);
         if (self::read(get_post($post->ID),$record) !== $value) throw new \DomainException('hseo_save');
@@ -195,11 +217,12 @@ final class Correzioni {
         } elseif ($step === 'scarta') {
             $record['state'] = 'discarded';
         } elseif ($step === 'applica' || $undo) {
-            if (!$undo && !hash_equals($record['device'],hash('sha256',(string)get_option('hseo_chiave','')))) {
+            if (!$undo && !Ponte::canApply($record)) {
                 throw new \DomainException('hseo_auth');
             }
             $post = self::post(self::internal($record['url']));
             if ($post->ID !== $postId) throw new \DomainException('hseo_stale');
+            if ($undo && $record['field'] === 'link') self::editableLinks($post);
             $current = self::read($post,$record);
             $expected = $undo ? $record['written'] : $record['before'];
             if (!hash_equals($expected,self::digest($current))) throw new \DomainException('hseo_stale');

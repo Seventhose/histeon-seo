@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import { readdir, stat, access } from 'node:fs/promises';
+import { readdir, stat, access, lstat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, isAbsolute, basename } from 'node:path';
 import { createGunzip } from 'node:zlib';
@@ -10,6 +10,8 @@ import { normalizeSite } from '../motore/indirizzi.mjs';
 
 const run = promisify(execFile);
 const filename = /^(\d{8})-(\d{6})-[a-z0-9]+$/i;
+const tableHeader = /^CREATE TABLE \x60([A-Za-z0-9_]*mainwp_wp)\x60\s*\(/;
+let lastSnapshot;
 
 function site(name, raw) {
   try {
@@ -62,7 +64,7 @@ export async function fromDump(lines) {
   for await (let line of lines) {
     if (line.startsWith('CREATE TABLE ')) {
       if (sites.length) break;
-      const match = line.match(/^CREATE TABLE \x60([A-Za-z0-9_]*mainwp_wp)\x60\s*\(/);
+      const match = line.match(tableHeader);
       if (!match) continue;
       table = match[1];
       fields = [];
@@ -104,19 +106,34 @@ async function* dumpLines(file) {
   const inflate = createGunzip({chunkSize:256 * 1024});
   source.on('error', error => inflate.destroy(error));
   source.pipe(inflate);
-  let tail = '';
+  let started = false;
+  const prefix = Buffer.from('CREATE TABLE ');
+  let fragments = [];
+  let length = 0;
   let bytes = 0;
   try {
-    inflate.setEncoding('utf8');
     for await (const chunk of inflate) {
       bytes += chunk.length;
       if (bytes > 768 * 1024 * 1024) throw new Error('Copia troppo grande.');
-      const lines = (tail + chunk).split('\n');
-      tail = lines.pop();
-      if (tail.length > 16 * 1024 * 1024) throw new Error('Riga troppo grande.');
-      for (const line of lines) yield line;
+      // Prima del catalogo interessa solo la dichiarazione della tabella.
+      // Salta le altre righe senza decodificare dati estranei, anche su più blocchi.
+      for (let offset=0;offset<chunk.length;) {
+        const end = chunk.indexOf(10,offset);
+        const part = chunk.subarray(offset,end < 0 ? chunk.length : end);
+        length += part.length;
+        if (length > 16 * 1024 * 1024) throw new Error('Riga troppo grande.');
+        if (end < 0) { fragments.push(part); break; }
+        const line = fragments.length ? Buffer.concat([...fragments,part],length) : part;
+        fragments = [];
+        length = 0;
+        offset = end + 1;
+        if (!started && !line.subarray(0,prefix.length).equals(prefix)) continue;
+        const text = line.toString('utf8');
+        if (!started) started = tableHeader.test(text);
+        if (started) yield text;
+      }
     }
-    if (tail) yield tail;
+    if (started && length) yield Buffer.concat(fragments,length).toString('utf8');
   } finally {
     source.destroy();
     inflate.destroy();
@@ -142,6 +159,14 @@ async function dashboard(root) {
   return rows.map(line => site(...line.split('\t'))).filter(Boolean);
 }
 
+async function snapshotKey(file) {
+  const info = await lstat(file,{bigint:true});
+  if (!info.isFile() || info.size > 200n * 1024n * 1024n) return null;
+  // La lettura BigInt tronca i millisecondi, mentre la data di stat li arrotonda.
+  const date = new Date(Math.round(Number(info.mtimeNs) / 1e6)).toISOString();
+  return {id:[file,info.dev,info.ino,info.size,info.mtimeNs,info.ctimeNs].join('|'),date};
+}
+
 export async function catalog(root = join(homedir(), '.local/share/mainwp-linux')) {
   try {
     const sites = await dashboard(root);
@@ -155,10 +180,15 @@ export async function catalog(root = join(homedir(), '.local/share/mainwp-linux'
       const dir = join(snapshots, name);
       await access(join(dir, 'info.json'));
       const file = join(dir, 'database.sql.gz');
-      const info = await stat(file);
-      if (!info.isFile() || info.size > 200 * 1024 * 1024) continue;
-      const sites = await fromDump(dumpLines(file));
-      if (sites.length) return {source:'snapshot', date:info.mtime.toISOString(), sites};
+      const key = await snapshotKey(file);
+      if (!key) continue;
+      if (key.id !== lastSnapshot?.id) {
+        const sites = await fromDump(dumpLines(file));
+        if (!sites.length || (await snapshotKey(file))?.id !== key.id) continue;
+        lastSnapshot = {id:key.id,sites};
+      }
+      // Una sola copia in memoria, limitata a nomi e URL. Il chiamante può modificare la propria lista.
+      return {source:'snapshot',date:key.date,sites:lastSnapshot.sites.map(({name,url})=>({name,url}))};
     } catch { /* Si prova la copia precedente, se leggibile. */ }
   }
   try {

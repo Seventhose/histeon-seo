@@ -15,7 +15,19 @@ define('WP_HTTP_BLOCK_EXTERNAL', true);
 define('AUTOMATIC_UPDATER_DISABLED', true);
 define('DISABLE_WP_CRON', true);
 define('DISALLOW_FILE_MODS', true);
-define('WP_INSTALLING', true);
+$stage = getenv('PROVA_HSEO_FASE');
+if ($stage) {
+    define('WP_DISABLE_FATAL_ERROR_HANDLER',true);
+    define('WP_DEBUG',true);
+    define('WP_DEBUG_DISPLAY',false);
+    ini_set('log_errors','1');
+    ini_set('error_log','php://stderr');
+    $GLOBALS['wp_filter']['after_setup_theme'][10][] = [
+        'accepted_args'=>0, 'function'=>static function() { add_theme_support('title-tag'); }
+    ];
+}
+define('WP_INSTALLING', !$stage || $stage === 'prepara');
+if ($stage && !in_array($stage,['prepara','pagina'],true)) define('WP_ADMIN', true);
 define('DB_NAME', 'mainwp');
 define('DB_USER', $user);
 define('DB_PASSWORD', '');
@@ -27,10 +39,15 @@ $_SERVER['HTTP_HOST'] = parse_url($origin, PHP_URL_HOST) . (parse_url($origin, P
 $_SERVER['SERVER_NAME'] = parse_url($origin, PHP_URL_HOST);
 $_SERVER['HTTPS'] = str_starts_with($origin, 'https') ? 'on' : 'off';
 $_SERVER['REQUEST_METHOD'] = 'GET';
-$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['REQUEST_URI'] = $stage === 'pagina' ? '/manuale/' : '/';
+if ($stage === 'pagina') define('WP_USE_THEMES',true);
 $_SERVER['SERVER_PROTOCOL'] = 'HTTP/1.1';
 $_SERVER['SERVER_PORT'] = (string) (parse_url($origin, PHP_URL_PORT) ?: '443');
 require ABSPATH . 'wp-settings.php';
+if ($stage && $stage !== 'prepara') {
+    require __DIR__ . '/gestori.php';
+    exit;
+}
 require ABSPATH . 'wp-admin/includes/schema.php';
 foreach (explode(';', wp_get_db_schema('all')) as $query) {
     if (trim($query) !== '') $wpdb->query($query);
@@ -44,6 +61,10 @@ update_option('blog_public', '1');
 update_option('blog_charset', 'UTF-8');
 update_option('permalink_structure', '/%postname%/');
 $wp_rewrite->set_permalink_structure('/%postname%/');
+if ($stage === 'prepara') {
+    require __DIR__ . '/gestori.php';
+    exit;
+}
 foreach (['senza-link' => 'publish', 'bozza' => 'draft'] as $name => $status) {
     $id = wp_insert_post(['post_type' => 'page', 'post_status' => $status, 'post_name' => $name, 'post_title' => ucfirst($name)]);
     if (!$id) exit(3);

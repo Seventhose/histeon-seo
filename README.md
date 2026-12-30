@@ -4,6 +4,8 @@ Applicazione desktop per passare da un indirizzo al problema SEO e alla pagina c
 
 Fa parte della suite [Histeon](https://github.com/Seventhose/histeon) con [Histeon Publish](https://github.com/Seventhose/histeon-publish). Questa è una versione di prova per Linux x86_64. I sorgenti includono sia il desktop sia il connettore MCP e il plugin WordPress. Puoi usare l’app senza installare gli altri prodotti della suite.
 
+![La schermata di Histeon SEO con gli interventi in ordine di priorità e la copertura del sito di esempio](docs/rapporto.png)
+
 ## Primo avvio
 
 Servono Git, Node.js 22.13 o successivo, npm e un ambiente grafico Linux compatibile con Electron.
@@ -35,6 +37,8 @@ npm run plugin
 
 Alla fine il comando stampa il percorso dello ZIP in `dist/`. Carica quello ZIP in una copia di prova di WordPress 6.5 o successivo con PHP 8.1 o successivo, Sodium e HTTPS. Nell’app apri un rapporto del sito, premi **WordPress** e confronta l’impronta con quella in **Strumenti → Histeon SEO**. Le proposte richiedono conferma amministrativa. Il pulsante **Verifica sul sito** controlla l’HTML ricevuto da un visitatore.
 
+In **Strumenti → Histeon SEO → Gestore SEO** puoi lasciare il riconoscimento automatico oppure scegliere **Slim SEO**, **Rank Math**, **Yoast SEO** o **Histeon SEO autonomo**. Con **Pagine → Histeon SEO** puoi confrontare e applicare titolo e descrizione anche senza collegare la suite. I dati dei blocchi Etch e Histeon restano invariati. [Guida alla scelta e al ripristino](LEGGIMI.md#scegli-il-gestore-seo).
+
 ## Collegamenti facoltativi
 
 - **Assistenti**. La [guida al connettore](CONNETTORE.md) descrive i percorsi per Claude, ChatGPT, Antigravity, Gemini, MiniMax e altri client. Il server MCP comunica sullo stesso PC tramite stdio. Controlla ogni richiesta prima di condividerla.
@@ -51,6 +55,8 @@ Dopo il primo avvio, imposta `HSEO_APPIMAGE_TOOL` e `HSEO_APPIMAGE_RUNTIME` ai p
 - `npm run test:desktop`, `npm run test:diretta` e `npm run test:volume` richiedono anche Xvfb e xauth. Aprono Electron con archivi isolati. Per provare il pacchetto indica il percorso in `HSEO_APPIMAGE`.
 - `npm run test:mcp` richiede Python 3 con l’SDK MCP Python. Per le misure locali usa `node test/prestazioni.mjs` e `node --expose-gc test/confronti.mjs`.
 - `node test/integrazione.mjs --ponte` richiede una copia di WordPress senza dati reali in `HSEO_WP_CORE` e la cartella degli strumenti in `HSEO_RUNTIME_DIR`, con PHP statico `php-<versione>-static` e MariaDB `mariadb-<versione>-x86_64`. Il banco di prova crea un database temporaneo. Per usare uno ZIP estratto imposta `HSEO_PLUGIN_CARTELLA` alla sua sottocartella `histeon-seo`.
+
+- Per controllare una pagina prima e dopo la conferma e il ripristino usa `node test/integrazione.mjs --gestore=histeon` con gli stessi requisiti e Bubblewrap. Per il plugin reale sostituisci `histeon` con `slim`, `rank` o `yoast` e indica la cartella della relativa estensione in `HSEO_SLIMSEO`, `HSEO_RANKMATH` o `HSEO_YOAST`. Per caricare un builder aggiungi `--builder=etch` con `HSEO_ETCH` oppure `--builder=xb` con `HSEO_XB` ed eventualmente `HSEO_XB_BLANK`. Le copie locali vengono montate in sola lettura in uno spazio isolato dalla rete. Usa solo cartelle con il codice del singolo plugin o tema.
 
 Vedi anche la [guida d’uso](LEGGIMI.md), le [indicazioni di sicurezza](SECURITY.md) e la [provenienza dei componenti](PROVENIENZA.md).
 

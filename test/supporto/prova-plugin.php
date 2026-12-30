@@ -56,8 +56,10 @@ function prova_ponte($data) {
         return ['ok' => true];
     }
     if ($op === 'pannello') {
+        $_GET = !empty($data['pagina']) ? ['pagina'=>(string)$post_id] : [];
         ob_start();
         \HisteonSeo\Admin::view();
+        $_GET = [];
         return ['html' => ob_get_clean()];
     }
     if ($op === 'dati') {
@@ -87,6 +89,7 @@ function prova_ponte($data) {
             'descrizione' => get_post_meta($post_id,'_yoast_wpseo_metadesc',true)];
     }
     if ($op === 'rank') {
+        add_option('rank_math_registration_skip',true);
         if (getenv('PROVA_HSEO_RANK')) require getenv('PROVA_HSEO_RANK') . '/rank-math.php';
         else define('RANK_MATH_VERSION','prova');
         update_post_meta($post_id,'rank_math_description','Descrizione di partenza');

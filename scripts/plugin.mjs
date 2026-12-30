@@ -7,7 +7,7 @@ import { assets, copyAssets } from '../carta/risorse.mjs';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const base = join(root,'wordpress');
 const run = promisify(execFile);
-const entries = ['histeon-seo.php','ponte.php','admin.php','correzioni.php','admin.css','admin.js'].map(file => 'histeon-seo/' + file);
+const entries = ['histeon-seo.php','gestori.php','ponte.php','admin.php','correzioni.php','admin.css','admin.js'].map(file => 'histeon-seo/' + file);
 for (const item of entries.filter(path => path.endsWith('.php'))) {
   await run('php',['-n','-l',item],{cwd:base,timeout:10000});
 }

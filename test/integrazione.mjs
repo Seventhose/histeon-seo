@@ -52,7 +52,10 @@ try {
   env.PROVA_HSEO_PLUGIN = plugin;
   const args = ['-n','-d','allow_url_fopen=0','-d','display_errors=stderr','-d',
     'open_basedir=' + [core,root,resolve('test/supporto'),plugin].join(':'),source,core,root,userInfo().username];
-  if (process.argv.includes('--ponte') || process.argv.includes('--finestra')) {
+  if (process.argv.some(arg => arg.startsWith('--gestore='))) {
+    const {managementTest} = await import('./gestori.mjs');
+    await managementTest({run,php,args,root,core,plugin,settings});
+  } else if (process.argv.includes('--ponte') || process.argv.includes('--finestra')) {
     const {bridgeTest} = await import('./ponte-finestra.mjs');
     const rank = process.env.HSEO_RANKMATH;
     if (rank && process.argv.includes('--ponte') && !process.argv.includes('--campi-yoast')) {

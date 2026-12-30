@@ -81,7 +81,10 @@ async function pluginTest({site,rpc,start}) {
   assert.equal((await admin('collega','',{senza:true})).ok,false);
   assert.equal((await admin('collega','',{confrontato:''})).ok,false);
   assert.equal((await admin('collega')).ok,true);
-  assert.equal((await exchange(identity,site,'stato')).connected,true);
+  const connected = await exchange(identity,site,'stato');
+  assert.equal(connected.connected,true);
+  assert.equal(connected.provider,'Histeon SEO');
+  assert.deepEqual(connected.fields,['title','description']);
   assert.equal((await raw(makePacket(identity,'https://sito-diverso.test/','stato'))).status,403);
   assert.equal((await raw(makePacket(identity,site,'stato',null,Date.now()-400000))).status,403);
   const unknown = await deviceFor(null,null);
@@ -214,8 +217,8 @@ async function adminWindow({app,site,rpc,root,errors,axe}) {
       posted = result.ok ? form.step : result.error;
       // Playwright intercetta solo il primo indirizzo di una catena di redirect.
       // Mostra subito il pannello aggiornato senza raggiungere la pagina pubblica.
-    } else if (req.url() !== path || req.method() !== 'GET') return route.abort();
-    const html = (await rpc({op:'pannello'})).html;
+    } else if (![path,path+'&pagina=prova'].includes(req.url()) || req.method() !== 'GET') return route.abort();
+    const html = (await rpc({op:'pannello',pagina:req.url() === path+'&pagina=prova'})).html;
     const body = '<!doctype html><html lang="it"><meta charset="utf-8"><title>Strumenti · Histeon SEO</title>' +
       '<base href="' + site + '"><style>' + css + '\nbody.wp-admin {padding: 20px;}</style>' +
       ['variabili.css','telaio.css','seo.css'].map(name => '<link href="'+name+'" rel="stylesheet">').join('') +
@@ -302,6 +305,12 @@ async function windowTest({site,rpc,root,start}) {
     assert.ok((await wp.panel.locator('.hseo__testata').textContent()).includes('Computer collegato · '+print));
     await click('#wp-verifica');
     await page.waitForFunction(() => document.getElementById('wp-esito').textContent.includes('Collegato'));
+    assert.match(await target('#wp-gestore').textContent(),/Histeon SEO/);
+    await wp.panel.getByRole('button',{name:'Gestore SEO',exact:true}).click();
+    assert.equal(await wp.panel.locator('#hseo-gestore').inputValue(),'auto');
+    assert.match(await wp.panel.locator('#hseo-impostazioni').textContent(),/Slim SEO/);
+    await wp.inspect('gestore-seo');
+    await wp.panel.getByRole('button',{name:/Correzioni/}).first().click();
     await click('#wp-chiudi');
     await click('#rilievo-http-404 summary');
     await click('#rilievo-http-404 .prova__correggi');
@@ -382,6 +391,16 @@ async function windowTest({site,rpc,root,start}) {
     await wp.submit('Annulla modifica','annulla');
     assert.equal((await rpc({op:'dati'})).head,'');
     await wp.submit('Scollega','scollega');
+    await wp.panel.goto(wp.path+'&pagina=prova');
+    assert.ok(await wp.panel.getByRole('link',{name:'Tutte le correzioni'}).isVisible());
+    await wp.panel.locator('#hseo-title').fill('La guida alla stampa');
+    await wp.inspect('pagina-autonoma');
+    await wp.submit('Prepara confronto','pagina');
+    assert.equal((await rpc({op:'dati'})).meta,'');
+    await wp.submit('Applica correzione','applica');
+    assert.equal((await rpc({op:'dati'})).titoloSEO,'La guida alla stampa');
+    await wp.submit('Annulla modifica','annulla');
+    assert.equal((await rpc({op:'dati'})).meta,'');
     assert.deepEqual(errors,[]);
     console.log('Finestra e WordPress · invio, conferma amministrativa, scomparsa del 404, annullamento e ricomparsa verificati. Prove in ' + root);
   } finally { await app.close(); }

@@ -51,16 +51,35 @@ export class Service {
     return {latest:this.archive.latest(), sample:sampleSite, progress:this.progress, paused:this.pauseInfo()};
   }
 
-  view(site, id) {
+  presentation(site, id) {
+    const revision = this.archive.revision();
     const history = this.archive.history(site);
     const index = id ? history.findIndex(item => item.id === id) : 0;
-    const report = history[index] && this.archive.read(history[index].id);
-    const previous = report && history[index + 1] && this.archive.read(history[index + 1].id);
-    if (report?.advice?.status === 'pending' && !this.pending.includes(report.id) && this.model?.id !== report.id) {
-      report.advice = {status:'stopped'};
+    const current = history[index];
+    const previous = current && history[index + 1];
+    const reportText = current ? this.archive.text(current.id) : null;
+    let deltaText = null;
+    if (reportText && previous) {
+      const last = this.lastComparison;
+      if (last?.revision === revision && last.site === site && last.id === current.id && last.previous === previous.id) {
+        deltaText = last.deltaText;
+      } else {
+        const delta = compare(JSON.parse(reportText),this.archive.read(previous.id));
+        deltaText = delta && JSON.stringify(delta);
+        // Conserva al massimo un confronto piccolo. Niente pagine o copie dell'intero archivio.
+        this.lastComparison = deltaText && deltaText.length <= 2 * 1024 * 1024 ?
+          {revision,site,id:current.id,previous:previous.id,deltaText} : null;
+      }
     }
-    const checks = report ? this.archive.checks(report.id) : [];
-    return {report:report ?? null, history, checks, delta:report && previous ? compare(report, previous) : null};
+    const stopped = current?.model === 'pending' && !this.pending.includes(current.id) && this.model?.id !== current.id;
+    return {reportText,deltaText,history,stopped,checks:reportText ? this.archive.checks(current.id) : []};
+  }
+
+  view(site, id) {
+    const {reportText,deltaText,history,checks,stopped} = this.presentation(site,id);
+    const report = reportText && JSON.parse(reportText);
+    if (report && stopped) report.advice = {status:'stopped'};
+    return {report,history,checks,delta:deltaText && JSON.parse(deltaText)};
   }
 
   recordChange(report,input) {

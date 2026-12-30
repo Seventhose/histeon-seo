@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Histeon SEO
  * Description: Riceve le proposte di Histeon SEO e permette di verificarle, applicarle e annullarle dal pannello di WordPress.
- * Version: 0.1.1
+ * Version: 0.2.0
  * Requires at least: 6.5
  * Requires PHP: 8.1
  * Author: Histeon
@@ -17,6 +17,8 @@ namespace HisteonSeo;
 defined('ABSPATH') || exit;
 
 const FILE = __FILE__;
+const VERSION = '0.2.0';
+require_once __DIR__ . '/gestori.php';
 require_once __DIR__ . '/ponte.php';
 require_once __DIR__ . '/correzioni.php';
 require_once __DIR__ . '/admin.php';

@@ -2,12 +2,32 @@ import test from 'node:test';
 import { strict as assert } from 'node:assert';
 import { createPublicKey, verify } from 'node:crypto';
 import { deviceFor, makePacket, prepareChange, siteFor, administration } from '../fonti/wordpress.mjs';
+import * as ponte from '../fonti/wordpress.mjs';
 
 const site = 'https://giornale.test/';
 const home = {url:site, home:true, kind:'html',status:200, title:'Il giornale'};
 const article = {url:site+'guida/', kind:'html', status:200, description:'Prima', title:'Guida'};
 const broken = {url:site+'vecchia/',kind:'http-error',status:404,sources:[article.url]};
 const report = {site,pages:[home,article,broken],issues:[{code:'http-404',items:[{url:broken.url}]}]};
+
+test('il gestore verificato è vincolato alla proposta e le risposte vecchie restano valide',() => {
+  assert.deepEqual(ponte.providerInfo({}),{});
+  assert.deepEqual(ponte.providerInfo({provider:'',fields:[]}),{provider:'',fields:[]});
+  for (const provider of ['Slim SEO','Rank Math','Yoast SEO','Histeon SEO']) {
+    const known = {provider,fields:['description']};
+    assert.deepEqual(ponte.providerInfo(known),known);
+    const input = {field:'description',url:article.url,after:'Testo più chiaro',provider};
+    assert.equal(prepareChange(report,input).provider,provider);
+    for (const bad of ['',null,'altro',[],true]) assert.throws(() => prepareChange(report,{...input,provider:bad}));
+    for (const after of ['{{ post.title }}','[titolo]','%%title%%','%sitename%']) {
+      assert.throws(() => prepareChange(report,{...input,after}));
+    }
+  }
+  for (const info of [{provider:'<script>'},{provider:'',fields:['title']},{provider:'Yoast SEO',fields:['post_content']},
+    {provider:'Rank Math',fields:['title','title']},{provider:'Slim SEO',fields:'title'}]) {
+    assert.throws(() => ponte.providerInfo(info));
+  }
+});
 
 test('identità temporanea, firma e destinazione vincolata al sito',async () => {
   const identity = await deviceFor(null,null);

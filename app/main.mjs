@@ -20,6 +20,7 @@ let service;
 let connector;
 let loadingSites;
 const devices = new Map();
+const providers = new Map();
 
 app.setName('Histeon SEO');
 app.setPath('userData', join(app.getPath('appData'), 'histeon-seo'));
@@ -72,7 +73,7 @@ function handlers() {
   });
   handle('view', (site, id) => {
     if (typeof site !== 'string' || site.length > 2050) throw new Error('Sito non valido.');
-    return service.view(site, id && idOf(id));
+    return service.presentation(site, id && idOf(id));
   });
   handle('start', request => {
     try { return {sites:service.start(request)}; }
@@ -103,16 +104,29 @@ function handlers() {
         throw new Error('Il portachiavi non è accessibile. Sbloccalo e riprova.');
       }));
       const device = await devices.get(site);
-      if (command === 'info') return {site,code:device.code,fingerprint:device.fingerprint,temporary:device.temporary};
+      if (command === 'info') return {site,code:device.code,fingerprint:device.fingerprint,temporary:device.temporary,...providers.get(site)};
       if (command === 'collega' || command === 'pannello') {
         const path = administration(site,command === 'collega' ? device.code : '');
         await shell.openExternal(path).catch(() => { throw new Error('Apertura del browser non riuscita.'); });
         return {opened:true};
       }
-      if (command === 'stato') return await exchange(device,site,'stato');
+      const remember = reply => {
+        if (Object.hasOwn(reply,'provider')) providers.set(site,{provider:reply.provider,fields:reply.fields});
+        else providers.delete(site);
+        return reply;
+      };
+      if (command === 'stato') return remember(await exchange(device,site,'stato'));
       if (service.archive.history(report.site)[0]?.id !== id) return {error:'Apri il rapporto più recente prima di inviare una proposta.'};
       const change = prepareChange(report,proposal);
-      const reply = await exchange(device,site,'proponi',change);
+      const dest = providers.get(site);
+      if (dest && change.field !== 'link') {
+        if (!dest.fields.includes(change.field) || (change.provider && change.provider !== dest.provider)) {
+          return {error:'Il campo o il gestore è cambiato. Verifica di nuovo il collegamento.'};
+        }
+        change.provider = dest.provider;
+      }
+      const reply = remember(await exchange(device,site,'proponi',change));
+      if (change.field !== 'link' && reply.provider) change.provider = reply.provider;
       try {
         const entry = service.recordChange(report,change);
         send('proposed',{reportId:report.id,entry});

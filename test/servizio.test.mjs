@@ -3,6 +3,45 @@ import { strict as assert } from 'node:assert';
 import { once, EventEmitter } from 'node:events';
 import { Archive } from '../motore/archivio.mjs';
 import { Service, asCsv } from '../app/servizio.mjs';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('i rapporti della finestra mantengono cronologia, stato e confronto dopo scritture da altre connessioni',async t => {
+  const file = join(mkdtempSync(join(tmpdir(),'hseo-confronti-')),'prova.sqlite');
+  const archive = new Archive(file);
+  const other = new Archive(file);
+  t.after(() => { other.close(); archive.close(); });
+  const service = new Service(archive,()=>{});
+  const {sample} = await service.initial();
+  const old = archive.read(archive.latest()[0].id);
+  const current = {...old,id:'secondo',finished:'2100-01-01T10:00:00Z',advice:{status:'pending'}};
+  archive.save(current);
+  const view = () => {
+    const {reportText,deltaText,stopped,checks,history} = service.presentation(sample);
+    assert.equal(typeof reportText,'string');
+    const report = JSON.parse(reportText);
+    if (stopped) report.advice = {status:'stopped'};
+    return {report,delta:JSON.parse(deltaText),checks,history};
+  };
+  const first = view();
+  assert.deepEqual(first,service.view(sample));
+  assert.equal(first.report.advice.status,'stopped');
+  assert.equal(first.delta.added.length,0);
+  first.report.pages.length = 0;
+  assert.ok(view().report.pages.length > 0);
+  service.pending.push(current.id);
+  assert.equal(view().report.advice.status,'pending');
+  other.save({...old,issues:[]});
+  assert.ok(view().delta.added.length > 0);
+  archive.save({...current,issues:[],advice:{status:'off'}});
+  assert.equal(view().delta.added.length,0);
+  assert.equal(view().report.advice.status,'off');
+  archive.recordChange(current.id,{id:'prova',sent:'ora',change:{field:'title'}});
+  assert.equal(view().checks.length,1);
+  assert.equal(service.presentation(sample,old.id).deltaText,null);
+  assert.equal(service.presentation('https://diverso.test/',current.id).reportText,null);
+});
 
 test('il CSV mantiene righe e virgolette senza trasformare le prove in formule',() => {
   const site = 'https://giornale.test/';

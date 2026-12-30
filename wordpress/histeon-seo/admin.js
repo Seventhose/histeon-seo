@@ -12,7 +12,8 @@
       if (current) button.setAttribute('aria-current','page');
       else button.removeAttribute('aria-current');
     }
-    root.querySelector('h1').textContent = id === connection.id ? connected ? 'Collegamento' : 'Collega la suite' : 'Correzioni';
+    const title = id === 'hseo-impostazioni' ? 'Gestore SEO' : 'Correzioni';
+    root.querySelector('h1').textContent = id === connection.id ? connected ? 'Collegamento' : 'Collega la suite' : title;
   }
   tabs.hidden = false;
   for (const tab of tabs.querySelectorAll('button')) tab.addEventListener('click',() => show(tab.getAttribute('aria-controls')));
@@ -38,7 +39,7 @@
   }
   const code = document.getElementById('hseo-code');
   const match = location.hash.match(/^#collega=(HSEO1\.[a-zA-Z0-9_-]{43})$/);
-  show((match || !connected) && code ? connection.id : 'hseo-correzioni');
+  show(match && code ? connection.id : root.dataset.vista || 'hseo-correzioni');
   if (!code) return;
   const output = document.getElementById('hseo-impronta');
   async function fingerprint() {

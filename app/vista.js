@@ -210,10 +210,25 @@ async function loadSites() {
   } finally { $('ricarica').disabled = false; }
 }
 
+// Il rapporto attraversa il canale di Electron nello stesso formato dell'archivio.
+// La finestra ricostruisce gli oggetti una volta sola, se la scelta è ancora attuale.
+async function readReport(site,id,generation) {
+  const {reportText,deltaText,history,checks,stopped} = await window.seo.view(site,id);
+  if (generation !== undefined && generation !== state.generation) return null;
+  const report = reportText && JSON.parse(reportText);
+  if (report && stopped) report.advice = {status:'stopped'};
+  return {report,history,checks,delta:deltaText && JSON.parse(deltaText)};
+}
+
 async function choose(site, id, active = 'issues', keepLive = false) {
   const generation = ++state.generation;
-  const data = await window.seo.view(site, id);
-  if (generation !== state.generation) return;
+  let data;
+  try { data = await readReport(site,id,generation); }
+  catch {
+    if (generation === state.generation) message('Rapporto non leggibile. Controlla l’archivio locale.',true);
+    return;
+  }
+  if (!data || generation !== state.generation) return;
   if (!keepLive) liveView.browse();
   state.site = site;
   state.data = data;

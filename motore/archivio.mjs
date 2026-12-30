@@ -175,9 +175,19 @@ export class Archive {
     }
   }
 
+  revision() {
+    // total_changes copre questa connessione. data_version segnala gli altri scrittori.
+    const row = this.db.prepare('SELECT total_changes() AS local, data_version AS external FROM pragma_data_version').get();
+    return row.local + '/' + row.external;
+  }
+
+  text(id) {
+    return this.db.prepare('SELECT body FROM reports WHERE id=?').get(id)?.body ?? null;
+  }
+
   read(id) {
-    const row = this.db.prepare('SELECT body FROM reports WHERE id=?').get(id);
-    return row ? JSON.parse(row.body) : null;
+    const body = this.text(id);
+    return body === null ? null : JSON.parse(body);
   }
 
   history(site) {

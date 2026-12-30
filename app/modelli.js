@@ -195,7 +195,7 @@ const modelsPanel = (() => {
     const token = ++generation;
     report = current;
     if (active && active.id !== current?.id) {
-      const data = await window.seo.view(active.site,active.id);
+      const data = await readReport(active.site,active.id);
       if (token !== generation) return;
       report = data.report;
     }
@@ -262,7 +262,7 @@ const modelsPanel = (() => {
         } else if (copied) {
           message('Bozza copiata negli appunti.');
         } else {
-          const data = await window.seo.view(site,id);
+          const data = await readReport(site,id);
           const page = data.report?.pages.find(p => p.url === value.url);
           if (!page || data.history[0]?.id !== id) {
             message('Il rapporto è cambiato. Riparti dalla pagina aggiornata.',true);
