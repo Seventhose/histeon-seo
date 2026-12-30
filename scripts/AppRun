@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+unset ELECTRON_RUN_AS_NODE HISTOS_WP_BASIC_USER HISTOS_WP_BASIC_PASSWORD HISTOS_WP_COOKIE
+exec "$APPDIR/usr/lib/histeon-seo/histeon-seo" --class=histeon-seo "$@"

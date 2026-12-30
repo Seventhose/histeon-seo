@@ -1,0 +1,273 @@
+/*
+ * The variables of Histeon in wp-admin («Il telaio», fourth draft: lista 14, 15 Dec 2026, direction B «Carta»). One
+ * file, the only source of the suite's base: loaded with admin.css on Histeon's screens, with navigazione.css on the
+ * modules' screens (ModuleBar), and copied into the modules' repos (scripts/telaio-copia.mjs, assets/telaio/). Only
+ * here go the fixed values: the other stylesheets read these variables.
+ *
+ * One frame, each app its thread. Bar, tabs, buttons, fields, pills and sizes are the same in the whole suite; what
+ * changes is the thread («filo»): a colour in three tones and a mark. Light tone: the thread under the current tab,
+ * the marks, anything on the ink. Dark tone: text, links and the one «next step» button (white text). Tint: the
+ * background of the app's pills and notices, the halo of the focused field. Histeon's thread is coral; a module sets
+ * its own with data-xb-filo on its root (the attribute rules at the end of the first block).
+ *
+ * Contrast WCAG AA, measured with the formula of WCAG 2 (scripts/contrasti.test.mjs checks the pairs): 4.5:1 for
+ * text, 3:1 for borders of controls, marks and focus rings. The light tone of a thread is under 3:1 on white (coral
+ * 2.7:1): it is never the only sign of a state (the current tab is also bold and aria-current).
+ */
+/* The fonts of the suite (lista 14, L14-7): Inter and Bricolage Grotesque, variable on the weight axis, latin and
+   latin-ext, from @fontsource-variable 5.3.2 (OFL-1.1: caratteri/LICENSE-*.txt travel with them). Served by the
+   plugin, never by a CDN; swap shows the fallback of --xb-font at once. The paths are relative to this file, so a
+   module's copy (assets/telaio/, scripts/telaio-copia.mjs) carries caratteri/ beside it. */
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("caratteri/inter-latin-ext-wght-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Inter";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 100 900;
+	src: url("caratteri/inter-latin-wght-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+	font-family: "Bricolage Grotesque";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url("caratteri/bricolage-grotesque-latin-ext-wght-normal.woff2") format("woff2");
+	unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+	font-family: "Bricolage Grotesque";
+	font-style: normal;
+	font-display: swap;
+	font-weight: 200 800;
+	src: url("caratteri/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+	unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+.xb-admin,
+.xb-modbar,
+.xb-confirm,
+.xb-telaio {
+	/* The mark. */
+	--xb-ink: #171a33; /* text, the mark's square, the «Salva» button: 17.1:1 on white */
+	--xb-paper: #f3ece1; /* text on the ink: 14.5:1 */
+	--xb-coral: #ff6f5e; /* Histeon's light thread: 6.2:1 on the ink (barra-wp.css, the builder) */
+	--xb-coral-2: #ff9a8c; /* hover on a coral background (ink on it: 8.3:1) */
+	/* The thread of the app: Histeon's coral unless data-xb-filo says otherwise. */
+	--xb-filo: #ff6f5e; /* 6.2:1 on the ink */
+	--xb-filo-scuro: #b5301f; /* 6.2:1 on white, 5.9:1 on the page, white on it 6.2:1 */
+	--xb-filo-tinta: #ffe8e4; /* the dark tone on it: 5.3:1 */
+	/* The ink's steps: two for the states, two greys for text and borders. */
+	--xb-ink-2: #262a4d; /* on the ink: hover, fields */
+	--xb-ink-3: #343a6b; /* on the ink: hover on a field; on the light: hover on the full button */
+	--xb-ink-line: #3a3f66; /* decorative rules on the ink */
+	--xb-on-ink-muted: #b9bbd0; /* secondary text on the ink: 9.0:1 */
+	--xb-ink-edge: #8f93b5; /* borders and disabled text on the ink: 5.7:1 */
+	/* The light side. */
+	--xb-panel: #ffffff; /* the bar and the cards */
+	--xb-page: #fbf9f5; /* the background of the screens */
+	--xb-text: #1c1d26; /* 15.9:1 on the page */
+	--xb-muted: #5f6270; /* 6.1:1 on white, 5.8:1 on the page */
+	--xb-line: #e7e3db; /* rules and borders of the cards (decorative) */
+	--xb-line-strong: #8a8d9b; /* borders of the controls: 3.3:1 on white, 3.1:1 on the page */
+	--xb-danger: #a32526; /* 7.4:1 on white, 6.4:1 on its pill */
+	--xb-danger-bg: #fcebec;
+	--xb-on-danger: #ffffff; /* 7.4:1 on --xb-danger */
+	--xb-disabled: #6b6f80; /* 4.2:1 on its background (disabled controls are exempt) */
+	--xb-disabled-bg: #ecebe7;
+	--xb-ok: #00632f; /* 6.5:1 on its pill, 7.4:1 on white */
+	--xb-ok-bg: #e6f4ea;
+	--xb-dev: #7d4900; /* 6.7:1 on its pill, 7.4:1 on white */
+	--xb-dev-bg: #fdf1e0;
+	/* The accent of the content (links, chosen options, the marks of a list) is the thread of the app since lista 14:
+	   its dark tone on white (coral 6.2:1), on its tint (5.3:1); the old blue is gone. */
+	--xb-accent: var(--xb-filo-scuro);
+	--xb-accent-dark: var(--xb-ink);
+	--xb-accent-bg: var(--xb-filo-tinta);
+	--xb-on-accent: #ffffff;
+	/* Type. Inter for everything, Bricolage Grotesque for the titles of screens and cards and the big numbers: the
+	   files are in the plugin (@font-face above), the system's fonts stand in while they load. */
+	--xb-font: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--xb-font-display: "Bricolage Grotesque", var(--xb-font);
+	--xb-weight: 400;
+	--xb-weight-strong: 600;
+	--xb-weight-display: 700; /* the display face only */
+	--xb-text-label: 12px; /* line 16: group headings, counts; uppercase */
+	--xb-text-meta: 13px; /* line 20: notes, keys */
+	--xb-text-m: 15px; /* line 24: tabs, text, buttons */
+	--xb-text-l: 16px; /* the rest of the admin */
+	--xb-text-area: 17px; /* line 24: areas, the modules' path, the field of «Cerca e vai» */
+	--xb-text-brand: 19px; /* line 24: the app's name beside its mark, in the display face */
+	--xb-text-card: 20px; /* line 28: title of a card, in the display face */
+	--xb-text-xl: 32px; /* line 36: title of the screen, big numbers */
+	--xb-line-label: 16px;
+	--xb-line-meta: 20px;
+	--xb-line-m: 24px;
+	--xb-line-card: 28px;
+	--xb-line-xl: 36px;
+	--xb-tracking-label: 0.08em;
+	--xb-tracking-xl: -0.015em;
+	/* The grid: a step of 8, half a step of 4; --xb-space-N is N × 4px. */
+	--xb-space-1: 4px;
+	--xb-space-2: 8px;
+	--xb-space-3: 12px;
+	--xb-space-4: 16px;
+	--xb-space-5: 20px; /* the rest of the admin, the inner space of the cards */
+	--xb-space-6: 24px;
+	--xb-space-8: 32px;
+	/* Off the grid, still used by the screens drawn before lista 14 (admin.css): named so they read as one scale. */
+	--xb-space-0-5: 2px;
+	--xb-space-1-5: 6px;
+	--xb-space-2-5: 10px;
+	--xb-space-3-5: 14px;
+	--xb-space-4-5: 18px;
+	--xb-space-7: 28px;
+	--xb-space-10: 40px;
+	--xb-space-12: 48px;
+	--xb-body-max: 1280px; /* the widest the body of a screen goes */
+	--xb-gutter: var(--xb-space-8); /* the one side margin: mark, first tab, title and content start here */
+	--xb-bar: 64px; /* the bar of Histeon */
+	--xb-tabs: 48px; /* the row of the tabs */
+	--xb-control: 44px; /* fields and buttons */
+	--xb-control-s: 32px; /* the small buttons of a row */
+	--xb-logo: 32px;
+	--xb-confirm-width: 480px; /* the confirmation window (conferma.js, lista 19) */
+	--xb-mark-row: 36px; /* the mark in a row of a list */
+	--xb-mark-card: 44px; /* the mark on a card and in an empty state */
+	--xb-search: 240px; /* the field «Cerca e vai» of the bar */
+	--xb-search-s: 160px;
+	--xb-ico: 20px;
+	--xb-ico-s: 16px;
+	--xb-ico-stroke: 1.75;
+	--xb-count: 20px;
+	--xb-step: 20px; /* a node of «Il filo del lavoro» */
+	--xb-switch-w: 44px; /* the switch: 44 × 24, its knob 20 */
+	--xb-switch-h: 24px;
+	--xb-switch-knob: 20px;
+	/* Radii: controls, the notices, the cards; the pills are round at the ends. */
+	--xb-radius-s: 10px;
+	--xb-radius-m: 12px;
+	--xb-radius: 16px;
+	--xb-radius-pill: 14px;
+	--xb-radius-mark: 23%; /* rx 15 of 64: the mark's square at any size */
+	/* The small boxes of the screens drawn before lista 14 (admin.css), and the fully round ends. */
+	--xb-radius-xxs: 3px;
+	--xb-radius-xs: 6px;
+	--xb-radius-box: 8px;
+	--xb-radius-round: 999px;
+	/* The thread: the thin warp of the mark, with round ends. */
+	--xb-thread: 3px;
+	--xb-focus: 2px;
+	--xb-underline: 1px;
+	--xb-underline-strong: 2px;
+	--xb-underline-offset: 4px;
+	--xb-field-active: 2px; /* the border of the focused field, in the dark tone */
+	--xb-halo: 4px; /* the halo of the focused field, in the tint */
+	/* The rest of the admin (cards, dialogs, rows): sizes of the second list. */
+	--xb-target: 44px;
+	--xb-focus-width: 3px; /* the keyboard ring: 3px, ink (17.1:1 on white) or the light thread on the ink */
+	--xb-card-min: 280px; /* the narrowest card of an automatic grid */
+	--xb-measure: 640px; /* the longest line of a screen's explanation */
+	--xb-dialog-w: 640px; /* «Cerca e vai»: its widest */
+	--xb-dialog-h: 560px; /* and its tallest */
+	--xb-wp-edge: 20px; /* wp-admin's left padding of the content, which the bars undo to reach the menu */
+	--xb-wp-edge-s: 10px; /* the same under 782px */
+	/* One shadow only, for what sits above the page. */
+	--xb-shadow-pop: 0 16px 48px rgba(23, 26, 51, 0.28);
+	--xb-shadow: 0 1px 2px rgba(23, 26, 51, 0.05), 0 2px 8px rgba(23, 26, 51, 0.04);
+	--xb-ring: 0 0 0 var(--xb-halo) var(--xb-filo-tinta); /* the halo of a focused control, in the tint */
+	--xb-backdrop: rgba(23, 26, 51, 0.4);
+	/* Greys and tones of the screens before lista 14 (admin.css), named so the sheet has no fixed colours (L15-7). */
+	--xb-icon-muted: #a7aaad; /* a placeholder icon, the empty dot of a timeline (decorative) */
+	--xb-thumb-bg: #eef0f3; /* a thumbnail without an image */
+	--xb-table-head: #fafbfc;
+	--xb-table-head-wp: #f6f7f7; /* the head of the agents' sessions, as wp-admin's tables */
+	--xb-row-hover: #fafbff;
+	--xb-count-bg: #f0f1f3;
+	--xb-chip-bg: #efeee9;
+	--xb-stat-hover-line: #c9cfee;
+	--xb-coral-3: #ffb199; /* the end of an active module's gradient */
+	/* The icons of the cards (numbers of the Panoramica, Moduli): the box, its dashicon, a module's logo. */
+	--xb-icon-box: 44px;
+	--xb-icon-s: 22px;
+	--xb-icon-box-l: 52px;
+	--xb-icon-m: 26px;
+	--xb-icon-radius: 14px;
+}
+
+/* The threads of the suite, by attribute (data-xb-filo on the root of the app's screen, or on a row that speaks of
+   it). Light on the ink from 5.9:1 to 9.7:1; dark on white from 5.7:1 to 7.2:1 and on the tint from 5.0:1 to 6.1:1. */
+/* The accent follows the thread of the nearest element that names one (a module's card in Moduli, a row). */
+[data-xb-filo] {
+	--xb-accent: var(--xb-filo-scuro);
+	--xb-accent-bg: var(--xb-filo-tinta);
+}
+[data-xb-filo="histeon"] {
+	--xb-filo: #ff6f5e;
+	--xb-filo-scuro: #b5301f;
+	--xb-filo-tinta: #ffe8e4;
+}
+[data-xb-filo="publish"] {
+	--xb-filo: #8c8cff;
+	--xb-filo-scuro: #4a3fd0;
+	--xb-filo-tinta: #ecebff;
+}
+[data-xb-filo="static"] {
+	--xb-filo: #2cc9b5;
+	--xb-filo-scuro: #0a7468;
+	--xb-filo-tinta: #dcf6f2;
+}
+[data-xb-filo="lingua"] {
+	--xb-filo: #f6b93b;
+	--xb-filo-scuro: #855600;
+	--xb-filo-tinta: #fdf0d3;
+}
+[data-xb-filo="consenso"] {
+	--xb-filo: #6ccb8b;
+	--xb-filo-scuro: #1c7541;
+	--xb-filo-tinta: #e2f5e8;
+}
+[data-xb-filo="libri"] {
+	--xb-filo: #f07fae;
+	--xb-filo-scuro: #a8285f;
+	--xb-filo-tinta: #fce6ef;
+}
+[data-xb-filo="rivista"] {
+	--xb-filo: #5fb4ff;
+	--xb-filo-scuro: #155fa8;
+	--xb-filo-tinta: #e1f0ff;
+}
+[data-xb-filo="placet"] {
+	--xb-filo: #c592ff;
+	--xb-filo-scuro: #7a3cc0;
+	--xb-filo-tinta: #f3e8ff;
+}
+
+/* The toolbar of WordPress (barra-wp.css), on the site too: only what Histeon's two entries need, in its sizes. It
+   stays dark, as WordPress draws it. */
+#wpadminbar {
+	--xb-ink: #171a33;
+	--xb-paper: #f3ece1;
+	--xb-coral: #ff6f5e; /* ink on it: 6.2:1 */
+	--xb-coral-2: #ff9a8c; /* ink on it: 8.3:1 */
+	--xb-abar-group: #c3c4c7; /* WordPress's own text of the menus: 10:1 on the ink */
+	--xb-on-ink-muted: #b9bbd0; /* the entries of the «Histeon» menu: 9.0:1 on the ink */
+	--xb-weight-strong: 600;
+	--xb-radius-s: 4px;
+	--xb-focus: 2px;
+	--xb-abar-text: 13px;
+	--xb-abar-small: 11px;
+	--xb-abar-gap: 6px;
+	--xb-abar-pad: 10px;
+	--xb-abar-pad-end: 12px;
+	--xb-abar-mark: 16px;
+	--xb-abar-count: 18px;
+	--xb-abar-note-gap: 24px;
+	--xb-abar-tracking: 0.06em;
+}

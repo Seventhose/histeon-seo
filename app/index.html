@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Histeon SEO</title>
+  <link rel="stylesheet" href="variabili.css">
+  <link rel="stylesheet" href="telaio.css">
+  <link rel="stylesheet" href="seo.css">
+  <link rel="stylesheet" href="stile.css">
+  <script defer src="wordpress.js"></script>
+  <script defer src="verifiche.js"></script>
+  <script defer src="modelli.js"></script>
+  <script defer src="diretta.js"></script>
+  <script defer src="vista.js"></script>
+</head>
+<body class="xb-telaio spazio-seo" data-xb-filo="seo">
+  <div class="spazio">
+    <nav class="binario" aria-label="Histeon SEO">
+      <img class="binario__segno" src="segno-seo.svg" width="40" height="40" alt="Histeon SEO">
+      <button type="button" class="binario__voce" id="apri" aria-controls="catalogo" aria-keyshortcuts="Control+k" title="Cerca nei siti (Ctrl+K)">
+        <span data-icon="sites" aria-hidden="true"></span>I tuoi siti
+      </button>
+      <button type="button" class="binario__voce" id="apri-attivita" aria-haspopup="dialog">
+        <span data-icon="activity" aria-hidden="true"></span>Attività
+      </button>
+      <button type="button" class="binario__voce" id="apri-modelli" aria-haspopup="dialog">
+        <span data-icon="models" aria-hidden="true"></span>Modelli
+      </button>
+      <button type="button" class="binario__voce" id="apri-guida" aria-haspopup="dialog">
+        <span data-icon="help" aria-hidden="true"></span>Guida
+      </button>
+      <button type="button" id="impostazioni" class="binario__voce" aria-haspopup="dialog" title="Opzioni di scansione">
+        <span data-icon="settings" aria-hidden="true"></span>Opzioni
+      </button>
+      <span class="binario__versione">0.3.1</span>
+    </nav>
+    <aside class="catalogo" id="catalogo" aria-label="Catalogo dei siti">
+      <header class="catalogo__marchio">
+        <span>Histeon SEO</span>
+        <button class="icona catalogo__chiudi" id="chiudi" aria-label="Chiudi elenco dei siti" type="button" data-icon="close"></button>
+      </header>
+      <div class="catalogo__comandi">
+        <div class="riga">
+          <h2 class="catalogo__titolo">I tuoi siti</h2>
+          <button type="button" id="multipla" class="testuale">Seleziona</button>
+        </div>
+        <label class="campo campo--cerca">
+          <span data-icon="search" aria-hidden="true"></span>
+          <input id="cerca-siti" aria-label="Cerca fra i siti" type="search" placeholder="Cerca un sito">
+          <kbd>Ctrl K</kbd>
+        </label>
+        <button type="button" class="testuale catalogo__tutti" id="tutti-siti" hidden>Seleziona i siti in elenco</button>
+      </div>
+      <div class="catalogo__siti" id="siti"></div>
+      <button type="button" class="azione catalogo__conferma" id="conferma" hidden>Analizza i siti</button>
+      <footer class="catalogo__fonte">
+        <div>
+          <strong id="conteggio-siti">MainWP</strong>
+          <p id="origine">Apertura del catalogo…</p>
+        </div>
+        <button type="button" class="icona" id="ricarica" data-icon="refresh" aria-label="Aggiorna elenco da MainWP" title="Aggiorna da MainWP"></button>
+      </footer>
+    </aside>
+    <div class="area">
+      <header class="strumenti">
+        <div class="strumenti__titolo"><img src="segno-seo.svg" width="28" height="28" alt="">Histeon SEO</div>
+        <form class="strumenti__modulo" id="modulo">
+          <label class="campo campo--url">
+            <span data-icon="globe" aria-hidden="true"></span>
+            <input id="url" type="text" inputmode="url" aria-label="Indirizzo del sito" placeholder="Incolla un indirizzo" maxlength="2000" autocomplete="off" spellcheck="false">
+          </label>
+          <button type="submit" class="azione xb-btn xb-btn--filo" id="analizza"><span data-icon="scan" aria-hidden="true"></span><span id="avvio">Analizza sito</span></button>
+        </form>
+      </header>
+      <div class="stato" id="stato" hidden>
+        <div class="stato__riga">
+          <div class="stato__testo">
+            <div class="stato__fase">
+              <strong id="fase" role="status"></strong>
+              <span id="conteggi"></span>
+            </div>
+            <progress class="stato__barra" id="progresso" aria-label="URL esaminati tra quelli trovati" hidden></progress>
+            <span id="avanzamento"></span>
+          </div>
+          <div class="stato__comandi">
+            <button type="button" class="testuale" id="segui" hidden>Vedi scansione</button>
+            <button type="button" class="secondaria" id="pausa">Pausa</button>
+            <button type="button" class="azione xb-btn xb-btn--filo" id="riprendi" hidden>Riprendi</button>
+            <button type="button" class="testuale" id="ferma">Interrompi</button>
+          </div>
+        </div>
+      </div>
+      <div class="messaggio" id="messaggio" role="status" hidden></div>
+      <details class="riepilogo" id="riepilogo" hidden>
+        <summary>Risultati per sito <span data-icon="down" aria-hidden="true"></span></summary>
+        <div id="risultati"></div>
+      </details>
+      <main class="rapporto">
+        <section class="diretta" id="diretta" aria-labelledby="titolo-diretta" hidden>
+          <header class="testata">
+            <div class="testata__dati">
+              <p class="testata__sezione">Risultati provvisori</p>
+              <h1 class="testata__sito" id="titolo-diretta" tabindex="-1"></h1>
+              <p class="testata__data" id="dati-diretta"></p>
+            </div>
+            <button type="button" class="secondaria" id="ultimo-rapporto" hidden>Ultimo rapporto</button>
+          </header>
+          <div class="prospetto">
+            <section class="prospetto__elenco">
+              <h2 class="diretta__titolo">Ultimi URL esaminati</h2>
+              <p class="diretta__attesa" id="attesa-diretta"></p>
+              <ol class="elenco" id="elenco-diretta" hidden></ol>
+            </section>
+            <div id="copertura-diretta"></div>
+          </div>
+        </section>
+        <div id="rapporto">
+          <header class="testata">
+            <div class="testata__dati">
+              <p class="testata__sezione" id="contesto">Rapporto SEO</p>
+              <h1 class="testata__sito" id="dominio">Histeon SEO</h1>
+              <p class="testata__data" id="data">Apertura dello storico…</p>
+            </div>
+            <div class="testata__azioni">
+              <button type="button" class="secondaria" id="wordpress-pannello" aria-haspopup="dialog" hidden><span data-icon="chain" aria-hidden="true"></span>WordPress</button>
+              <button type="button" class="testuale testata__esporta" id="esporta" hidden><span data-icon="download" aria-hidden="true"></span>Esporta CSV</button>
+            </div>
+          </header>
+          <nav class="viste" aria-label="Sezioni del rapporto" id="viste" hidden>
+            <button class="viste__voce" type="button" data-view="issues" aria-current="page">Interventi <span class="viste__numero" id="n-interventi"></span></button>
+            <button class="viste__voce" type="button" data-view="pages">Pagine <span class="viste__numero" id="n-pagine"></span></button>
+            <button class="viste__voce" type="button" data-view="history">Scansioni <span class="viste__numero" id="n-scansioni"></span></button>
+          </nav>
+          <div id="avvisi"></div>
+          <details id="verifiche" class="verifiche" hidden></details>
+          <div id="contenuto"></div>
+        </div>
+      </main>
+    </div>
+  </div>
+  <dialog id="attivita" class="opzioni attivita" aria-labelledby="titolo-attivita">
+    <div class="riga">
+      <h2 id="titolo-attivita">Attività</h2>
+      <button type="button" class="icona" data-icon="close" id="chiudi-attivita" aria-label="Chiudi attività"></button>
+    </div>
+    <p>L’ultima scansione di ciascun sito, dalla più recente. Scegline una per aprire il rapporto.</p>
+    <div id="attivita-siti" class="attivita__siti"></div>
+  </dialog>
+  <dialog id="guida" class="opzioni guida" aria-labelledby="titolo-guida">
+    <div class="riga">
+      <h2 id="titolo-guida">Guida a Histeon SEO</h2>
+      <button type="button" class="icona" data-icon="close" id="chiudi-guida" aria-label="Chiudi guida"></button>
+    </div>
+    <h3>Analizza un sito</h3>
+    <p>Premi <kbd>Ctrl K</kbd> per cercare un sito in MainWP oppure <kbd>Ctrl L</kbd> per incollare un indirizzo. Scegli <strong>Analizza sito</strong>. Per più siti, usa <strong>Seleziona</strong> nel catalogo.</p>
+    <p>Durante la lettura vedi gli ultimi sei indirizzi esaminati. Puoi aprire un rapporto salvato e tornare ai risultati provvisori con <strong>Vedi scansione</strong>.</p>
+    <p>Con <strong>Pausa</strong> o chiudendo la finestra salvi la coda sul PC. Usa <strong>Riprendi</strong> per continuare. Se sono cambiate le regole del sito o sono passate 24 ore dall’inizio, Histeon riesamina il sito in corso. <strong>Interrompi</strong> conserva solo i rapporti già conclusi.</p>
+    <h3>Decidi cosa correggere</h3>
+    <p>Apri un intervento per leggere le prove, le pagine di origine e il controllo da rifare. In <strong>Pagine</strong> trovi anche gli indirizzi senza errori. Il modello locale può ordinare le prime azioni.</p>
+    <p>Negli elenchi lunghi puoi cercare anche il testo del link o la pagina di provenienza. Apri un URL e usa <strong>Torna all’intervento</strong> per ritrovare la stessa posizione. Il filtro <strong>Nuovi</strong> compare quando due scansioni complete mostrano nuove segnalazioni.</p>
+    <h3>Usa il modello che preferisci</h3>
+    <p>Apri <strong>Modelli</strong> e scegli il compito e l’assistente. Controlla i dati e incolla la richiesta nella chat. Il connettore MCP riporta qui la risposta. Con <strong>Solo chat</strong> la incolli tu. Rivedi il piano prima di salvarlo o la bozza prima di inviarla.</p>
+    <h3>Invia una proposta a WordPress</h3>
+    <p>Con il plugin Histeon SEO attivo, apri <strong>WordPress</strong> dal rapporto. Confronta l’impronta e collega il computer. Dall’intervento invia la proposta e confermala in <strong>Strumenti → Histeon SEO</strong>. Da lì puoi anche annullarla.</p>
+    <h3>Verifica il risultato</h3>
+    <p>Nel rapporto da cui hai inviato la proposta apri <strong>Proposte WordPress</strong> e premi <strong>Verifica sul sito</strong>. Il controllo legge la pagina e, per un link, la nuova destinazione. Per aggiornare il rapporto completo ripeti la scansione e apri <strong>Scansioni</strong>.</p>
+  </dialog>
+  <dialog id="opzioni" class="opzioni" aria-labelledby="titolo-opzioni">
+    <div class="riga">
+      <h2 id="titolo-opzioni">Opzioni di scansione</h2>
+      <button type="button" class="icona" data-icon="close" id="chiudi-opzioni" aria-label="Chiudi opzioni"></button>
+    </div>
+    <label class="opzioni__limite" for="limite">Limite di URL per sito</label>
+    <select id="limite">
+      <option value="50">50</option>
+      <option value="500">500</option>
+      <option value="5000" selected>5.000</option>
+      <option value="20000">20.000</option>
+    </select>
+    <p>La scansione segue i link interni e le sitemap a partire dal percorso indicato. Rispetta robots.txt e legge l’HTML restituito dal server.</p>
+    <label class="opzioni__scelta"><input type="checkbox" id="wordpress" checked> Includi l’elenco pubblico di WordPress</label>
+    <p>Se il sito usa WordPress, cerca anche gli indirizzi pubblicati che mancano nei link interni e nella sitemap.</p>
+    <label class="opzioni__scelta"><input type="checkbox" id="modello" checked> Suggerisci da dove cominciare</label>
+    <p id="nome-modello"></p>
+    <button type="button" id="applica" class="azione">Applica</button>
+  </dialog>
+  <dialog id="modelli" class="opzioni modelli" aria-labelledby="mod-titolo">
+    <div class="riga">
+      <h2 id="mod-titolo">Modelli</h2>
+      <button type="button" class="icona" data-icon="close" id="mod-chiudi" aria-label="Chiudi modelli"></button>
+    </div>
+    <p class="modelli__sito" id="mod-contesto"></p>
+    <div id="mod-scelta">
+      <div class="modelli__scelte">
+        <label>Compito
+          <select id="mod-compito">
+            <option value="plan">Piano di intervento</option>
+            <option value="title">Titolo SEO</option>
+            <option value="description">Descrizione SEO</option>
+          </select>
+        </label>
+        <label>Assistente<select id="mod-client"></select></label>
+      </div>
+      <p class="modelli__nota" id="mod-consiglio">Scegli il modello nella tua conversazione. Qui prepari i dati da condividere.</p>
+      <div id="mod-campi" class="modelli__pagina" hidden>
+        <label for="mod-pagina">Pagina</label>
+        <input id="mod-filtra" type="search" aria-label="Filtra le pagine del rapporto" placeholder="Filtra per indirizzo o titolo" hidden>
+        <select id="mod-pagina"></select>
+        <label for="mod-note">Indicazioni per la bozza <span>· facoltative</span></label>
+        <textarea id="mod-note" rows="2" maxlength="600" placeholder="Per esempio, indica il pubblico o il tono"></textarea>
+      </div>
+      <fieldset class="modelli__modo" id="mod-modo">
+        <legend>Come vuoi lavorare?</legend>
+        <label><input id="mod-mcp" type="radio" name="mod-modalita" value="mcp" checked>Connettore MCP</label>
+        <label><input id="mod-chat" type="radio" name="mod-modalita" value="chat">Solo chat</label>
+      </fieldset>
+      <p id="mod-spiegazione"></p>
+      <details class="modelli__sezione" id="mod-istruzioni">
+        <summary><span id="mod-collega">Collega l’assistente</span><span data-icon="down" aria-hidden="true"></span></summary>
+        <p>Se il connettore è già attivo in T3 Code, incolla la richiesta nella conversazione. Queste istruzioni servono per collegare il client separatamente.</p>
+        <p id="mod-aiuto"></p>
+        <textarea id="mod-config" class="modelli__codice" rows="3" readonly spellcheck="false" aria-label="Configurazione del connettore"></textarea>
+        <button type="button" class="testuale" id="mod-copia-config">Copia configurazione</button>
+      </details>
+      <details class="modelli__sezione" id="mod-dettagli">
+        <summary><span id="mod-anteprima">Dati da condividere</span><span data-icon="down" aria-hidden="true"></span></summary>
+        <div class="modelli__dati" id="mod-dati" role="region" tabindex="0" aria-label="Dati da condividere"></div>
+      </details>
+      <p id="mod-ambito" class="modelli__ambito"></p>
+      <button type="button" class="azione" id="mod-prepara" disabled>Prepara e copia richiesta</button>
+      <p class="modelli__locale" id="mod-locale"></p>
+    </div>
+    <div id="mod-attesa" hidden>
+      <h3 id="mod-passo"></h3>
+      <progress class="modelli__calcolo" id="mod-calcolo" aria-label="Generazione della bozza sul PC" hidden></progress>
+      <p id="mod-durata"></p>
+      <textarea class="modelli__codice" id="mod-richiesta" spellcheck="false" readonly rows="4" aria-label="Richiesta da incollare nella chat"></textarea>
+      <button type="button" class="testuale" id="mod-copia">Copia di nuovo</button>
+      <div id="mod-manuale" hidden>
+        <label for="mod-risposta">Risposta del modello</label>
+        <textarea id="mod-risposta" class="modelli__codice" spellcheck="false" maxlength="49152" rows="5" placeholder="Incolla il JSON ricevuto"></textarea>
+        <button type="button" id="mod-importa" class="azione">Controlla risposta</button>
+      </div>
+    </div>
+    <div id="mod-ricevuta" hidden>
+      <h3 id="mod-esamina" tabindex="-1"></h3>
+      <div id="mod-proposta" class="modelli__proposta"></div>
+      <p id="mod-verifica"></p>
+      <button type="button" class="azione" id="mod-usa">Salva nel rapporto</button>
+      <button type="button" class="testuale" id="mod-copia-bozza" hidden>Copia bozza</button>
+    </div>
+    <p id="mod-stato" role="status" hidden></p>
+    <button id="mod-revoca" class="testuale modelli__revoca" type="button" hidden>Revoca richiesta</button>
+  </dialog>
+  <dialog id="wp-dialogo" class="opzioni ponte" aria-labelledby="wp-titolo">
+    <div class="riga">
+      <h2 id="wp-titolo">Collega WordPress</h2>
+      <button type="button" class="icona" data-icon="close" id="wp-chiudi" aria-label="Chiudi WordPress"></button>
+    </div>
+    <p id="wp-sito" class="ponte__sito"></p>
+    <div id="wp-correzione" hidden>
+      <label id="wp-etichetta-pagina" for="wp-pagina">Pagina da correggere</label>
+      <select id="wp-pagina"></select>
+      <div class="ponte__prima">
+        <strong id="wp-tipo"></strong>
+        <p id="wp-prima"></p>
+      </div>
+      <div class="ponte__modello">
+        <label id="wp-etichetta" for="wp-valore">Nuovo valore</label>
+        <button type="button" class="testuale" id="wp-modello" aria-haspopup="dialog">Chiedi una bozza</button>
+      </div>
+      <input id="wp-valore" type="text" autocomplete="off" aria-describedby="wp-istruzioni">
+      <datalist id="wp-indirizzi"></datalist>
+      <p id="wp-istruzioni"></p>
+      <button type="button" class="azione" id="wp-invia">Invia proposta a WordPress</button>
+    </div>
+    <p id="wp-esito" class="ponte__esito" role="status" hidden></p>
+    <details id="wp-connessione" class="ponte__connessione">
+      <summary>Collegamento del computer <span data-icon="down" aria-hidden="true"></span></summary>
+      <p>Con il plugin Histeon SEO attivo, apri il pannello del sito. Confronta l’impronta e conferma con <strong>Collega</strong>.</p>
+      <p class="ponte__impronta" id="wp-impronta"></p>
+      <button type="button" class="azione" id="wp-collega">Apri WordPress per collegare</button>
+      <label for="wp-codice">Codice pubblico per il collegamento manuale</label>
+      <input type="text" id="wp-codice" class="ponte__codice" readonly spellcheck="false">
+      <p id="wp-durata"></p>
+    </details>
+    <div class="ponte__comandi" id="wp-comandi">
+      <button type="button" class="secondaria" id="wp-verifica">Verifica collegamento</button>
+      <button type="button" class="testuale" id="wp-apri">Apri correzioni ↗</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,64 @@
+/* Carta viene caricata soltanto in Strumenti → Histeon SEO. */
+.hseo.wrap { margin: 0 0 0 -20px; color: var(--xb-ink); background: var(--xb-page); min-height: calc(100vh - 32px); font: var(--xb-text-m)/var(--xb-line-m) var(--xb-font); }
+.hseo * { box-sizing: border-box; }
+.hseo [hidden] { display: none !important; }
+.hseo p,.hseo label,.hseo dd,.hseo dt { font: var(--xb-text-m)/var(--xb-line-m) var(--xb-font); color: var(--xb-text); }
+.hseo h2,.hseo .hseo__testata h1 { font-family: var(--xb-font-display); color: var(--xb-ink); font-weight: var(--xb-weight-display); letter-spacing: var(--xb-tracking-xl); }
+.hseo h2 { font-size: var(--xb-text-card); line-height: var(--xb-line-card); margin: 0; }
+.hseo a { color: var(--xb-filo-scuro); text-decoration: underline; text-underline-offset: .15em; }
+.hseo a:hover { color: var(--xb-ink); }
+.hseo :focus-visible { outline: var(--xb-focus-width) solid var(--xb-filo-scuro); outline-offset: 3px; box-shadow: none; }
+.hseo button { font-family: var(--xb-font); cursor: pointer; }
+.hseo__barra,.hseo__schede,.hseo__marchio,.hseo__scheda,.hseo__testata,.hseo__riga,.hseo__azioni { display: flex; align-items: center; flex-wrap: wrap; }
+.hseo__barra { min-height: var(--xb-bar); background: var(--xb-panel); border-bottom: 1px solid var(--xb-line); padding-inline: var(--xb-gutter); gap: var(--xb-space-8); }
+.hseo__marchio { gap: var(--xb-space-3); font: var(--xb-weight-display) var(--xb-text-brand)/var(--xb-line-m) var(--xb-font-display); }
+.hseo__marchio::before,.hseo__vuoto::before { content: ""; display: block; width: var(--xb-logo); height: var(--xb-logo); background: var(--seo-segno) center/contain no-repeat; }
+.hseo__schede { gap: var(--xb-space-6); }
+.hseo__scheda { position: relative; gap: var(--xb-space-2); padding: 0; background: none; border: 0; min-height: var(--xb-bar); color: var(--xb-muted); font: 500 var(--xb-text-l)/var(--xb-line-m) var(--xb-font); }
+.hseo__scheda[aria-current="page"] { color: var(--xb-ink); font-weight: var(--xb-weight-strong); }
+.hseo__scheda[aria-current="page"]::after { content: ""; position: absolute; inset: auto 0 -1px; border-radius: 4px 4px 0 0; height: 3px; background: var(--xb-filo); }
+.hseo__scheda:hover { color: var(--xb-filo-scuro); }
+.hseo__numero { display: inline-grid; place-items: center; color: var(--xb-panel); background: var(--xb-ink); font: 600 var(--xb-text-label)/1 var(--xb-font); min-width: 20px; min-height: 20px; border-radius: var(--xb-radius-pill); padding: 2px 5px; }
+.hseo__corpo { padding: var(--xb-space-8) var(--xb-gutter) var(--xb-space-12); max-width: 72rem; overflow-wrap: anywhere; }
+.hseo__testata,.hseo__riga { gap: var(--xb-space-3); justify-content: space-between; }
+.hseo__testata { margin-bottom: var(--xb-space-6); }
+.hseo__testata p { margin: 0; color: var(--xb-muted); }
+.hseo__testata .hseo__sito { font-size: var(--xb-text-label); line-height: var(--xb-line-label); text-transform: uppercase; letter-spacing: var(--xb-tracking-label); font-weight: var(--xb-weight-strong); }
+.hseo .hseo__testata h1 { font-size: var(--xb-text-xl); line-height: var(--xb-line-xl); margin: var(--xb-space-1) 0; padding: 0; }
+.hseo__impronta { font-family: ui-monospace, monospace; font-size: var(--xb-text-meta); }
+.hseo__collega { max-width: 43rem; margin-bottom: var(--xb-space-5); }
+.hseo__collega input[type=text] { display: block; width: 100%; margin-top: var(--xb-space-2); font-family: ui-monospace, monospace; }
+.hseo__collega label { font-weight: var(--xb-weight-strong); }
+.hseo__collega .hseo__verifica:not(:empty) { font-family: ui-monospace, monospace; background: var(--xb-filo-tinta); color: var(--xb-ink); border-radius: var(--xb-radius-s); padding: var(--xb-space-3); }
+.hseo__check { display: flex; align-items: center; gap: var(--xb-space-2); }
+.hseo__check input { flex: none; }
+.hseo__filtri { display: inline-flex; gap: 2px; padding: 3px; flex-wrap: wrap; background: #efede8; border-radius: var(--xb-radius-s); }
+.hseo__filtri button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid transparent; background: none; padding: 0 var(--xb-space-3); color: var(--xb-muted); border-radius: 7px; min-height: 34px; font-size: var(--xb-text-meta); font-weight: 550; }
+.hseo__filtri .hseo__numero { color: var(--xb-ink); background: var(--xb-line); }
+.hseo__filtri button[aria-pressed="true"] { color: var(--xb-ink); background: var(--xb-panel); border-color: var(--xb-line); font-weight: 600; box-shadow: var(--xb-shadow); }
+.hseo__filtri button:hover { color: var(--xb-ink); }
+.hseo__proposta { margin-top: var(--xb-space-4); }
+.hseo__proposta p { margin: var(--xb-space-1) 0; }
+.hseo__proposta .hseo__stato { color: var(--xb-muted); font-size: var(--xb-text-meta); }
+.hseo__proposta .xb-pill { max-width: 100%; white-space: normal; }
+.hseo__differenze { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,17rem),1fr)); gap: var(--xb-space-3); margin-block: var(--xb-space-4); }
+.hseo__differenze div { padding: var(--xb-space-4); background: var(--seo-fondo); border-radius: var(--xb-radius-s); }
+.hseo__differenze div:last-child { background: var(--xb-filo-tinta); }
+.hseo__differenze dd { margin: var(--xb-space-1) 0 0; }
+.hseo__differenze dt { color: var(--xb-ink); font-weight: var(--xb-weight-strong); font-size: var(--xb-text-meta); }
+.hseo__azioni { gap: var(--xb-space-3); }
+.hseo__azioni form,.hseo__testata form { margin: 0; }
+.hseo__azioni:empty { display: none; }
+.hseo__altre { margin-top: var(--xb-space-5); }
+.hseo__vuoto::before { margin-bottom: var(--xb-space-3); }
+.hseo__vuoto p { margin: var(--xb-space-2) 0 0; }
+@media (max-width: 782px) {
+  .hseo.wrap { margin-left: -10px; --xb-gutter: var(--xb-space-4); }
+  .hseo__barra { gap: 0 var(--xb-space-5); padding-top: var(--xb-space-3); }
+  .hseo__scheda { min-height: var(--xb-tabs); font-size: var(--xb-text-m); }
+  .hseo__schede { gap: var(--xb-space-4); }
+  .hseo__corpo { padding-top: var(--xb-space-6); }
+  .hseo .xb-card { padding: var(--xb-space-4); }
+  .hseo__filtri button { padding-inline: var(--xb-space-2); }
+  .hseo .xb-btn { white-space: normal; }
+}

@@ -1,0 +1,472 @@
+/*
+ * The components of the suite («Il telaio», lista 14, direction B «Carta»): the same buttons, fields, pills, cards,
+ * tabs, notices, switch, list rows and empty states in Histeon and in every module. Only variables (variabili.css,
+ * loaded before this file): no colour or size is written here. Loaded on Histeon's screens before admin.css, and
+ * copied into the modules' repos with variabili.css (scripts/telaio-copia.mjs, assets/telaio/).
+ *
+ * The classes are BEM and carry the xb- prefix, so they need no root; the fields are elements and take the root of
+ * the screen (.xb-admin in Histeon, .xb-telaio in a module).
+ *
+ * Tones of the thread: the dark one for the «next step» button, links and the focused field; the tint behind the
+ * app's pills and notices and as the halo of the focused field; the light one only under the current tab.
+ */
+
+/* ---- buttons: the thread (next step), ink (save), outline, text */
+.xb-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--xb-space-2);
+	min-height: var(--xb-control);
+	padding: 0 var(--xb-space-5);
+	border: 1px solid var(--xb-line-strong);
+	border-radius: var(--xb-radius-s);
+	background: var(--xb-panel);
+	color: var(--xb-ink);
+	font: var(--xb-weight-strong) var(--xb-text-m) / var(--xb-line-m) var(--xb-font);
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.xb-btn:hover {
+	border-color: var(--xb-ink);
+	background: var(--xb-page);
+	color: var(--xb-ink);
+}
+/* wp-admin draws its own ring on :focus: only with :focus:not(:focus-visible) it goes; the keyboard gets ours. */
+.xb-btn:focus:not(:focus-visible) {
+	outline: none;
+	box-shadow: none;
+}
+.xb-btn:focus-visible {
+	outline: var(--xb-focus-width) solid var(--xb-ink);
+	outline-offset: var(--xb-focus);
+	box-shadow: none;
+}
+/* Ink: «Salva», the full button of a form. */
+.xb-btn.xb-btn--primary {
+	border-color: var(--xb-ink);
+	background: var(--xb-ink);
+	color: var(--xb-paper);
+}
+.xb-btn.xb-btn--primary:hover {
+	border-color: var(--xb-ink-3);
+	background: var(--xb-ink-3);
+	color: var(--xb-paper);
+}
+/* The thread: the one «next step» of the screen, white on the dark tone. */
+.xb-btn.xb-btn--filo {
+	border-color: var(--xb-filo-scuro);
+	background: var(--xb-filo-scuro);
+	color: var(--xb-panel);
+}
+.xb-btn.xb-btn--filo:hover {
+	border-color: var(--xb-ink);
+	background: var(--xb-ink);
+	color: var(--xb-paper);
+}
+/* Text: a link that acts, in the dark tone of the thread. */
+.xb-btn--ghost {
+	padding: 0 var(--xb-space-3);
+	border-color: transparent;
+	background: transparent;
+	color: var(--xb-filo-scuro);
+	text-decoration: underline;
+	text-underline-offset: var(--xb-underline-offset);
+}
+.xb-btn--ghost:hover {
+	border-color: transparent;
+	background: var(--xb-filo-tinta);
+	color: var(--xb-ink);
+}
+.xb-btn--small {
+	min-height: var(--xb-control-s);
+	padding: 0 var(--xb-space-3);
+	font-size: var(--xb-text-meta);
+	line-height: var(--xb-line-meta);
+}
+.xb-btn--danger {
+	color: var(--xb-danger);
+}
+.xb-btn .dashicons {
+	width: var(--xb-ico-s);
+	height: var(--xb-ico-s);
+	font-size: var(--xb-ico-s);
+}
+/* Disabled: its own background and text (4.2:1), never a faded copy of the normal state. */
+.xb-btn:disabled,
+.xb-btn.xb-btn--primary:disabled,
+.xb-btn.xb-btn--filo:disabled,
+.xb-btn[aria-disabled="true"] {
+	border-color: var(--xb-line);
+	background: var(--xb-disabled-bg);
+	color: var(--xb-disabled);
+	cursor: not-allowed;
+}
+
+/* ---- fields: 44 high, a strong border; focused: 2px in the dark tone and a halo in the tint */
+:is(.xb-admin, .xb-telaio) input:not([type]),
+:is(.xb-admin, .xb-telaio) input[type="text"],
+:is(.xb-admin, .xb-telaio) input[type="url"],
+:is(.xb-admin, .xb-telaio) input[type="email"],
+:is(.xb-admin, .xb-telaio) input[type="password"],
+:is(.xb-admin, .xb-telaio) input[type="number"],
+:is(.xb-admin, .xb-telaio) input[type="search"],
+:is(.xb-admin, .xb-telaio) input[type="date"],
+:is(.xb-admin, .xb-telaio) select,
+:is(.xb-admin, .xb-telaio) textarea {
+	min-height: var(--xb-control);
+	padding: 0 var(--xb-space-3);
+	border: 1px solid var(--xb-line-strong);
+	border-radius: var(--xb-radius-s);
+	/* Only the colour: wp-admin draws the arrow of a select as a background image (.wp-core-ui select). */
+	background-color: var(--xb-panel);
+	color: var(--xb-text);
+	font: var(--xb-weight) var(--xb-text-m) / var(--xb-line-m) var(--xb-font);
+	box-shadow: none;
+	transition: border-color 0.15s, box-shadow 0.15s;
+}
+:is(.xb-admin, .xb-telaio) textarea {
+	padding: var(--xb-space-2) var(--xb-space-3);
+}
+:is(.xb-admin, .xb-telaio) select {
+	height: var(--xb-control);
+	padding: 0 var(--xb-space-8) 0 var(--xb-space-3);
+}
+/* A list (multiple, or more than one row shown) has no arrow. */
+:is(.xb-admin, .xb-telaio) select:is([multiple], [size]:not([size="1"])) {
+	background-image: none;
+}
+/* The border grows inside by the same 1px it gains, so the text does not move. */
+:is(.xb-admin, .xb-telaio) input:focus,
+:is(.xb-admin, .xb-telaio) select:focus,
+:is(.xb-admin, .xb-telaio) textarea:focus {
+	border-color: var(--xb-filo-scuro);
+	/* An outline as well, transparent: invisible here, it is the ring that stays in forced colours (Windows high
+	   contrast), where box-shadow is dropped. */
+	outline: var(--xb-focus-width) solid transparent;
+	outline-offset: 0;
+	box-shadow: inset 0 0 0 calc(var(--xb-field-active) - 1px) var(--xb-filo-scuro), 0 0 0 var(--xb-halo) var(--xb-filo-tinta);
+}
+/* Checkboxes and radios keep their own focus: the ring of the keyboard. */
+:is(.xb-admin, .xb-telaio) input[type="checkbox"],
+:is(.xb-admin, .xb-telaio) input[type="radio"] {
+	accent-color: var(--xb-ink);
+}
+:is(.xb-admin, .xb-telaio) input[type="checkbox"]:focus,
+:is(.xb-admin, .xb-telaio) input[type="radio"]:focus {
+	box-shadow: none;
+}
+:is(.xb-admin, .xb-telaio) input[type="checkbox"]:focus-visible,
+:is(.xb-admin, .xb-telaio) input[type="radio"]:focus-visible {
+	outline: var(--xb-focus-width) solid var(--xb-ink);
+	outline-offset: var(--xb-focus);
+}
+:is(.xb-admin, .xb-telaio) input[type="file"] {
+	color: var(--xb-muted);
+	font-size: var(--xb-text-m);
+}
+:is(.xb-admin, .xb-telaio) input[type="file"]::file-selector-button {
+	min-height: var(--xb-control);
+	margin-right: var(--xb-space-3);
+	padding: 0 var(--xb-space-5);
+	border: 1px solid var(--xb-line-strong);
+	border-radius: var(--xb-radius-s);
+	background: var(--xb-panel);
+	color: var(--xb-ink);
+	font: var(--xb-weight-strong) var(--xb-text-m) / var(--xb-line-m) var(--xb-font);
+	cursor: pointer;
+}
+:is(.xb-admin, .xb-telaio) input[type="file"]::file-selector-button:hover {
+	border-color: var(--xb-ink);
+	background: var(--xb-page);
+}
+
+/* ---- cards and panels: radius 16, a line around */
+.xb-card,
+.xb-panel {
+	border: 1px solid var(--xb-line);
+	border-radius: var(--xb-radius);
+	background: var(--xb-panel);
+	box-shadow: var(--xb-shadow);
+}
+.xb-card {
+	padding: var(--xb-space-5);
+}
+.xb-panel {
+	margin: 0 0 var(--xb-space-5);
+	scroll-margin-top: var(--xb-tabs);
+}
+.xb-panel-head {
+	display: flex;
+	align-items: center;
+	gap: var(--xb-space-3);
+	padding: var(--xb-space-4) var(--xb-space-5);
+	border-bottom: 1px solid var(--xb-line);
+}
+.xb-panel-head h2 {
+	margin: 0;
+	font-family: var(--xb-font-display);
+	font-size: var(--xb-text-card);
+	font-weight: var(--xb-weight-strong);
+	line-height: var(--xb-line-card);
+}
+.xb-panel-head p {
+	margin: var(--xb-space-1) 0 0;
+	color: var(--xb-muted);
+}
+.xb-panel-head .xb-head-actions {
+	margin-left: auto;
+}
+.xb-panel-body {
+	padding: var(--xb-space-4) var(--xb-space-5);
+}
+.xb-panel-body > :first-child {
+	margin-top: 0;
+}
+.xb-panel-body > :last-child {
+	margin-bottom: 0;
+}
+.xb-panel-body .description,
+.xb-muted {
+	color: var(--xb-muted);
+}
+
+/* ---- pills: the state in words, on its own tint */
+.xb-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--xb-space-1);
+	padding: var(--xb-space-1) var(--xb-space-3);
+	border-radius: var(--xb-radius-pill);
+	background: var(--xb-disabled-bg);
+	color: var(--xb-text);
+	font-size: var(--xb-text-meta);
+	font-weight: var(--xb-weight-strong);
+	line-height: var(--xb-line-meta);
+	white-space: nowrap;
+}
+.xb-pill.is-live {
+	background: var(--xb-ok-bg);
+	color: var(--xb-ok);
+}
+.xb-pill.is-dev {
+	background: var(--xb-dev-bg);
+	color: var(--xb-dev);
+}
+.xb-pill.is-warn {
+	background: var(--xb-danger-bg);
+	color: var(--xb-danger);
+}
+.xb-pill.is-filo {
+	background: var(--xb-filo-tinta);
+	color: var(--xb-filo-scuro);
+}
+
+/* ---- tabs inside a screen: plain links, the current one bold with the light thread under it */
+.xb-segmented {
+	display: inline-flex;
+	flex-wrap: wrap;
+	border-bottom: 1px solid var(--xb-line);
+}
+.xb-segmented a {
+	padding: var(--xb-space-3) var(--xb-space-4);
+	color: var(--xb-muted);
+	font-size: var(--xb-text-m);
+	line-height: var(--xb-line-m);
+	text-decoration: none;
+}
+.xb-body .xb-segmented a:not(.xb-btn) {
+	color: var(--xb-muted);
+}
+.xb-body .xb-segmented a:not(.xb-btn):hover,
+.xb-body .xb-segmented a.is-active {
+	color: var(--xb-text);
+}
+.xb-segmented a.is-active {
+	font-weight: var(--xb-weight-strong);
+	box-shadow: inset 0 calc(-1 * var(--xb-thread)) 0 var(--xb-filo);
+}
+
+/* ---- notice of the app: on the tint, an icon in the dark tone, one sentence */
+.xb-avviso {
+	display: flex;
+	gap: var(--xb-space-3);
+	padding: var(--xb-space-4);
+	border-radius: var(--xb-radius-m);
+	background: var(--xb-filo-tinta);
+	color: var(--xb-text);
+}
+.xb-avviso__ico {
+	flex: none;
+	width: var(--xb-ico);
+	height: var(--xb-ico);
+	fill: none;
+	stroke: var(--xb-filo-scuro);
+	stroke-width: var(--xb-ico-stroke);
+	stroke-linecap: round;
+}
+.xb-avviso--ok {
+	background: var(--xb-ok-bg);
+}
+.xb-avviso--ok .xb-avviso__ico {
+	stroke: var(--xb-ok);
+}
+.xb-avviso--errore {
+	background: var(--xb-danger-bg);
+}
+.xb-avviso--errore .xb-avviso__ico {
+	stroke: var(--xb-danger);
+}
+
+/* WordPress's notices (.notice, and the old div.updated / div.error) inside the suite's screens take the shape of
+   the notice above: no blue edge, the radius and the tint of the app; success, warning and error on their own tints.
+   Only under the root of a screen (.xb-admin in Histeon, .xb-telaio in a module): the rest of wp-admin is untouched.
+   The kinds name .notice too, so they outweigh the first rule (its div.updated / div.error count one element more). */
+:is(.xb-admin, .xb-telaio) :is(.notice, div.updated, div.error) {
+	padding: var(--xb-space-2) var(--xb-space-4);
+	border: 0;
+	border-radius: var(--xb-radius-m);
+	background: var(--xb-filo-tinta);
+	color: var(--xb-text);
+	box-shadow: none;
+}
+:is(.xb-admin, .xb-telaio) :is(.notice.notice-success, div.updated) {
+	background: var(--xb-ok-bg);
+}
+:is(.xb-admin, .xb-telaio) .notice.notice-warning {
+	background: var(--xb-dev-bg);
+}
+:is(.xb-admin, .xb-telaio) :is(.notice.notice-error, div.error) {
+	background: var(--xb-danger-bg);
+}
+
+/* ---- switch: 44 × 24, on in the dark tone of the thread */
+.xb-switch {
+	position: relative;
+	flex: none;
+	width: var(--xb-switch-w);
+	height: var(--xb-switch-h);
+	padding: 0;
+	border: 1px solid var(--xb-line-strong);
+	border-radius: var(--xb-radius-pill);
+	background: var(--xb-disabled-bg);
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+.xb-switch[aria-checked="true"] {
+	border-color: var(--xb-filo-scuro);
+	background: var(--xb-filo-scuro);
+}
+.xb-switch-knob {
+	position: absolute;
+	top: calc((var(--xb-switch-h) - var(--xb-switch-knob)) / 2 - 1px);
+	left: calc((var(--xb-switch-h) - var(--xb-switch-knob)) / 2 - 1px);
+	width: var(--xb-switch-knob);
+	height: var(--xb-switch-knob);
+	border-radius: 50%;
+	background: var(--xb-panel);
+	box-shadow: var(--xb-shadow);
+	transition: transform 0.15s ease;
+}
+.xb-switch[aria-checked="false"] .xb-switch-knob,
+.xb-switch:not([aria-checked]) .xb-switch-knob {
+	background: var(--xb-line-strong);
+}
+.xb-switch[aria-checked="true"] .xb-switch-knob {
+	transform: translateX(calc(var(--xb-switch-w) - var(--xb-switch-h)));
+}
+.xb-switch:focus-visible {
+	outline: var(--xb-focus-width) solid var(--xb-ink);
+	outline-offset: var(--xb-focus);
+	box-shadow: none;
+}
+
+/* ---- row of a list: a line above, the mark (optional), the text, the actions at the end */
+.xb-riga {
+	display: flex;
+	align-items: center;
+	gap: var(--xb-space-4);
+	padding: var(--xb-space-3) 0;
+	border-top: 1px solid var(--xb-line);
+}
+.xb-riga__testo {
+	flex: 1;
+	min-width: 0;
+}
+.xb-riga__azioni {
+	display: flex;
+	flex: none;
+	gap: var(--xb-space-2);
+}
+
+/* ---- confirmation window (lista 5, MN5; in the telaio since lista 19, L19-1, with conferma.js). The dialog sits in
+   <body>, outside .xb-admin: it carries the palette it uses (same values as .xb-admin) and its own type, so it keeps
+   its look on every screen of every module (ED10). */
+.xb-confirm {
+	/* Its variables come from variabili.css, which names .xb-confirm among its roots (lista 14). */
+	box-sizing: border-box;
+	font-family: var(--xb-font);
+	max-width: min(var(--xb-confirm-width), calc(100vw - var(--xb-space-8)));
+	padding: 0;
+	border: 1px solid var(--xb-line);
+	border-radius: var(--xb-radius);
+	background: var(--xb-panel);
+	color: var(--xb-text);
+	box-shadow: var(--xb-shadow);
+}
+.xb-confirm::backdrop {
+	background: var(--xb-backdrop);
+}
+.xb-confirm__body {
+	display: grid;
+	gap: var(--xb-space-3);
+	padding: var(--xb-space-5);
+}
+.xb-confirm__title {
+	margin: 0;
+	font-size: var(--xb-text-l);
+}
+.xb-confirm__text {
+	margin: 0;
+	font-size: var(--xb-text-m);
+	line-height: 1.5;
+}
+.xb-confirm__actions {
+	display: flex;
+	justify-content: flex-end;
+	gap: var(--xb-space-2);
+}
+
+/* ---- empty state: the mark of the app (or an icon), one sentence, one button */
+.xb-empty {
+	display: grid;
+	justify-items: center;
+	gap: var(--xb-space-2);
+	padding: var(--xb-space-8) var(--xb-space-5);
+	color: var(--xb-muted);
+	text-align: center;
+}
+.xb-empty .xb-segno {
+	width: var(--xb-mark-card);
+	height: var(--xb-mark-card);
+}
+.xb-empty .dashicons {
+	width: var(--xb-mark-row);
+	height: var(--xb-mark-row);
+	color: var(--xb-line-strong);
+	font-size: var(--xb-mark-row);
+}
+.xb-empty strong {
+	color: var(--xb-text);
+	font-size: var(--xb-text-m);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.xb-btn,
+	.xb-switch,
+	.xb-switch-knob {
+		transition: none;
+	}
+}

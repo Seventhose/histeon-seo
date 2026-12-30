@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+progetto="$(dirname -- "$(realpath -- "$0")")"
+electron="$progetto/node_modules/electron/dist/electron"
+if [[ ! -x "$electron" || ! -f "$progetto/node_modules/parse5/dist/index.js" ]]; then
+  printf '%s\n' 'Prepara le dipendenze con npm ci e il runtime con npm run electron. Vedi README.md.' >&2
+  exit 1
+fi
+unset ELECTRON_RUN_AS_NODE HISTOS_WP_BASIC_USER HISTOS_WP_BASIC_PASSWORD HISTOS_WP_COOKIE
+exec "$electron" "$progetto"

@@ -1,0 +1,10 @@
+/* Il colore di Histeon SEO. Le misure e i colori di stato vengono dalla suite. */
+.xb-telaio[data-xb-filo="seo"] {
+  --xb-filo: #c0dc50;
+  --xb-filo-scuro: #50670a;
+  --xb-filo-tinta: #eff6d3;
+  --seo-filo-hover: #3e5105;
+  --seo-on-filo: #ffffff;
+  --seo-fondo: #f8f6f2;
+  --seo-segno: url("segno-seo.svg");
+}

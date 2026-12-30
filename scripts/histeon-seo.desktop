@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Histeon SEO
+Comment=Analizza i siti e confronta le scansioni
+Exec=histeon-seo
+Icon=histeon-seo
+Terminal=false
+StartupWMClass=histeon-seo
+Categories=Development;WebDevelopment;

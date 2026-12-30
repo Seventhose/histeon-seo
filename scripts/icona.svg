@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 64 64" role="img" aria-labelledby="titolo">
+  <title id="titolo">Histeon SEO</title>
+  <rect width="64" height="64" rx="15" fill="#171a33"/>
+  <path d="M16 12V52M48 12V52" fill="none" stroke="#f3ece1" stroke-width="6" stroke-linecap="round"/>
+  <path d="M16 40L27 29L34 35L48 21" fill="none" stroke="#c0dc50" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
